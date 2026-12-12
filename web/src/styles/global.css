@@ -16,7 +16,6 @@
   --color-fg: #0b0c0f;
   --color-muted: #454a54;
   --color-subtle: #646a76;
-  --color-faint: #7d828c;
   --color-patch: #ff6a3d;
   --color-patch-ink: #b5380d;
   --color-pass: #86dc92;
@@ -30,6 +29,34 @@
   --color-term-muted: #a6abb6;
 }
 
+html:has(.landing) {
+  color-scheme: dark;
+  --color-paper: #09090b;
+  --color-wash: #16161a;
+  --color-line: #26262c;
+  --color-line-strong: #51515c;
+  --color-fg: #f4f4f6;
+  --color-muted: #b6b6bf;
+  --color-subtle: #a1a1aa;
+  --color-patch: #ff784c;
+  --color-patch-ink: #ff9c7e;
+  --color-pass: #7fd68a;
+  --color-fail: #ff7b7b;
+  --color-term: #111114;
+  --color-term-raised: #1c1c21;
+  --color-term-line: #34343c;
+  --color-term-fg: var(--color-fg);
+  --color-term-muted: var(--color-muted);
+}
+
+.landing .brand-logo path { fill: var(--color-patch); }
+.landing .site-header { column-gap: 0.75rem; }
+.landing .main-nav a, .landing .site-footer a { padding-block: 0.75rem; }
+.landing .term { border: 1px solid var(--color-term-line); }
+.landing .install h2 { color: var(--color-patch); }
+.landing .link { text-decoration-color: var(--color-patch); }
+.landing .link:hover { color: var(--color-patch-ink); }
+
 @keyframes patch-travel {
   0% { left: 0; opacity: 1; }
   90% { opacity: 1; }
@@ -39,7 +66,7 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 24px; color-scheme: light; }
   body { @apply bg-paper font-sans text-fg antialiased; }
-  ::selection { background: var(--color-patch); color: var(--color-fg); }
+  ::selection { background: var(--color-patch); color: #09090b; }
   :focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; border-radius: 3px; }
   h1, h2, h3 { text-wrap: balance; }
   p, dd, li { text-wrap: pretty; }
@@ -62,20 +89,20 @@
   @apply bg-term font-mono text-xs leading-[1.7] text-term-muted sm:text-[13px];
   color-scheme: dark;
 }
-.term ::selection { background: var(--color-patch); color: var(--color-term); }
 .term :focus-visible { outline-color: var(--color-term-fg); }
 .term-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .term-token { display: inline-block; max-width: 100%; text-indent: 0; }
 .term-line[data-kind="cmd"] { @apply text-term-fg; padding-left: 2ch; text-indent: -2ch; }
 .term-line[data-kind="cmd"]::before { content: "$ "; color: var(--color-patch); }
-.term-line[data-kind="head"] { @apply text-term-fg; }
+.term-line[data-kind="head"] { @apply text-patch-ink; }
 .term-line[data-kind="item"] { padding-left: 2ch; text-indent: -2ch; }
 .term-line[data-kind="add"] { @apply text-pass; padding-left: 2ch; text-indent: -2ch; }
 .term-line[data-kind="del"] { @apply text-fail; padding-left: 2ch; text-indent: -2ch; }
 .term-line[data-kind="gap"] { height: 0.85em; }
 .term-line mark { @apply bg-transparent text-pass; }
 
-.command-foot:has(> button[hidden]) { display: none; }
+.command-foot:has([role="status"]:not(:empty)) .command-note { display: none; }
+.command-foot [role="status"]:not(:empty) { flex: 1 1 6rem; }
 
 .flow-patch { animation: patch-travel 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s 1 backwards; opacity: 0; }
 

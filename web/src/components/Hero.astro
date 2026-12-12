@@ -1,5 +1,6 @@
 ---
 import CommandBlock from "./CommandBlock.astro";
+import PatchField from "./PatchField.astro";
 import { INSTALL, START } from "../lib/site.mjs";
 
 const flow = [
@@ -9,23 +10,26 @@ const flow = [
   { who: "The report", does: "shows how you thought and worked.", token: "pgnd submit" },
 ];
 ---
-<section class="hero wrap pt-10 pb-20 sm:pt-16 lg:pb-24" aria-labelledby="hero-heading">
-  <h1 id="hero-heading" class="text-[clamp(42px,10.4vw,96px)] leading-none">
-    <span class="block font-light tracking-[-0.02em] text-faint">Code got cheap.</span>
-    <span class="block font-extrabold tracking-[-0.01em]">Judgement didn’t.</span>
-  </h1>
+<section class="hero wrap pt-6 pb-16 sm:pt-14 lg:pb-24" aria-labelledby="hero-heading">
+  <div class="grid items-center gap-5 md:grid-cols-[1fr_27%] md:gap-10">
+    <PatchField />
+    <h1 id="hero-heading" class="text-[min(10.5vw,6rem)] leading-none tracking-[-0.025em] md:text-[min(7.5vw,6rem)]">
+      <span class="block font-light">Code got cheap.</span>
+      <span class="block font-extrabold text-patch">Judgement didn’t.</span>
+    </h1>
+  </div>
 
-  <div class="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:items-end lg:gap-14">
-    <p class="hero-lead max-w-[34ch] text-[clamp(19px,1.55vw,22px)] leading-[1.4] text-balance text-muted lg:max-w-none">A free, open-source CLI to practise it: you plan the fix for a real bug, your own AI agent writes the code, and tests sealed away from the agent decide if it works.</p>
+  <div class="mt-6 grid gap-6 sm:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:items-center lg:gap-14">
+    <p class="hero-lead max-w-[34ch] text-[clamp(19px,1.55vw,22px)] leading-[1.4] text-balance text-muted lg:max-w-none">Practise on real bugs with a free, open-source CLI: you plan the fix, your own AI agent writes the code, and sealed tests decide if it works.</p>
     <CommandBlock name="hero" lines={[INSTALL, START]} label="Copy the install and start commands" />
   </div>
 
-  <ol class="flow relative mt-14 grid lg:mt-20 lg:grid-cols-4" aria-label="How a session flows">
+  <ol class="flow relative mt-10 grid lg:mt-16 lg:grid-cols-4" aria-label="How a session flows">
     <li class="flow-patch pointer-events-none absolute -top-[5px] left-0 hidden size-[11px] bg-patch lg:block" aria-hidden="true"></li>
     {flow.map((step, i) => (
-      <li class:list={["relative border-l pb-7 pl-6 last:pb-0 lg:border-t lg:border-l-0 lg:pt-6 lg:pr-8 lg:pb-0 lg:pl-0", i === flow.length - 1 ? "border-transparent" : "border-fg"]}>
+      <li class:list={["relative border-l pb-5 pl-6 last:pb-0 lg:border-t lg:border-l-0 lg:pt-6 lg:pr-6 lg:pb-0 lg:pl-0", i === flow.length - 1 ? "border-transparent" : "border-line-strong"]}>
         <span class:list={["absolute top-0 -left-[6px] size-[11px] lg:-top-[6px] lg:left-0", i === 0 ? "bg-patch" : "bg-fg"]} aria-hidden="true"></span>
-        <code class="block -translate-y-1 font-mono text-xs text-subtle lg:translate-y-0">{step.token}</code>
+        <code class="block -translate-y-1 font-mono text-[13px] text-patch-ink lg:translate-y-0">{step.token}</code>
         <p class="mt-1 text-lg leading-snug text-muted lg:mt-2 lg:text-xl"><strong class="font-bold text-fg">{step.who}</strong> {step.does}</p>
       </li>
     ))}

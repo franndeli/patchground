@@ -5,13 +5,13 @@ import { SESSION } from "../lib/session.mjs";
 <section class="loop wrap py-4" id="session" aria-labelledby="session-heading">
   <h2 id="session-heading" class="section-title">A real session, start to finish.</h2>
 
-  <div class="session term mt-8 overflow-hidden rounded-2xl sm:mt-10" role="group" aria-label="Output of one real Patchground agent session, abridged">
-    <p class="flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-term-line px-5 py-3 font-sans text-xs text-term-muted sm:px-7"><span>Real output, abridged</span><span>Challenge: {SESSION.challenge} <span aria-hidden="true">·</span> Agent: {SESSION.agent}</span></p>
+  <div class="session term mt-8 overflow-hidden rounded-xl sm:mt-10" role="group" aria-label="Output of one real Patchground agent session, abridged">
+    <p class="flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-term-line bg-term-raised px-5 py-3 font-sans text-sm text-term-muted sm:px-7"><span>Real output, abridged</span><span>Challenge: {SESSION.challenge} <span aria-hidden="true">·</span> Agent: {SESSION.agent}</span></p>
     <ol>
       {SESSION.steps.map((step, i) => (
         <li class="session-step grid border-t border-term-line first:border-t-0 md:grid-cols-[200px_minmax(0,1fr)]">
           <div class="flex items-baseline gap-2.5 px-5 pt-6 font-sans sm:px-7 md:block md:border-r md:border-term-line md:pb-7">
-            <p class="flex items-center gap-2.5 text-[15px] font-bold text-term-fg"><span class:list={["size-[9px] shrink-0", i === 0 ? "bg-patch" : "bg-term-fg"]} aria-hidden="true"></span>{step.who}</p>
+            <p class="flex items-center gap-2.5 text-[15px] font-bold text-term-fg"><span class:list={["size-[9px] shrink-0", i === 0 ? "bg-patch" : "bg-fg"]} aria-hidden="true"></span>{step.who}</p>
             <p class="text-sm text-term-muted md:mt-1 md:pl-[19px]">{step.does}</p>
           </div>
           <div class="min-w-0 px-5 pt-4 pb-6 sm:px-7 md:py-6">

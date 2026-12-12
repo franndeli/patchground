@@ -35,6 +35,16 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [375, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const headline = page.locator("#hero-heading");
+    assert.equal(await headline.evaluate((el) => getComputedStyle(el).colorScheme), "dark");
+    assert.equal(await headline.locator("span").last().evaluate((el) => getComputedStyle(el).color), "rgb(255, 120, 76)");
+    assert.ok(await headline.evaluate((el) => el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1), `headline wraps at ${width}px`);
+    assert.ok(await page.locator("#copy-hero-command").evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight), `commands below fold at ${width}px`);
+  }
+  console.info("PASS: dark landing keeps the two-line orange headline and copy action in view from phone to desktop");
   const copied = () => page.evaluate(() => navigator.clipboard.readText());
   for (const name of ["hero", "install"]) {
     const command = (await page.locator(`#${name}-command`).evaluate((element) => element.textContent)).trim();

@@ -54,12 +54,9 @@ vendor's public pages, lists those pages, and carries the date they were checked
 alternatives worth using rather than disparaging them. Quotes, rows and sources live in
 `src/lib/compare.mjs` so they are reviewed as data, and the tests require a source and date for each.
 
-The look is light and typographic: black type on white in self-hosted Bricolage Grotesque, with
-dark terminal blocks in Geist Mono for commands and recorded output, and the orange patch reserved
-for the brand mark and for the visitor's own part of the flow. The headline carries the story in
-its weight: "Code got cheap." is set light and grey, "Judgement didn't." heavy and black. The brand
-is a geometric mark, a square with its missing corner set back in ("the patch"), inline in every
-page header and footer and as the favicon. Everything is inline SVG or CSS; no images.
+The landing uses the original dark Patchground palette. The orange patch emphasises the developer’s
+judgement and connects the four steps to the recorded session. The other pages retain their light
+reading theme. All pages share the same mark, a square with its missing corner set back in.
 
 ## Boundary
 

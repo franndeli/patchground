@@ -1,0 +1,17 @@
+---
+function pixels(left: number, top: number, width: number, height: number) {
+  const squares = [];
+  for (let y = top; y < top + height; y++) {
+    for (let x = left; x < left + width; x++) {
+      const inset = Math.round(1 + 6 * ((x + 23 - y) / 46) ** 2);
+      const size = 16 - 2 * inset;
+      squares.push(`M${16 * x + inset} ${16 * y + inset}h${size}v${size}h-${size}Z`);
+    }
+  }
+  return squares.join("");
+}
+---
+<svg viewBox="0 0 384 384" aria-hidden="true" class="size-18 sm:size-32 md:order-last md:size-full">
+  <path class="fill-patch" d={pixels(0, 0, 13, 10) + pixels(0, 10, 24, 14)} />
+  <path class="fill-fg" d={pixels(15, 0, 9, 8)} />
+</svg>
