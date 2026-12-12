@@ -47,7 +47,7 @@ _SECRETS = re.compile(
     r"|\bgithub_pat_[A-Za-z0-9_]{20,}"
     r"|\bAKIA[0-9A-Z]{16}\b"
     r"|\bxox[abprs]-[A-Za-z0-9-]{10,}"
-    r"|(?i:\b(?:api[_-]?key|access[_-]?token|secret|password)\b\s*[:=]\s*)\S+",
+    r"|(?P<label>(?i:\b(?:api[_-]?key|access[_-]?token|secret|password)\b\s*[:=]\s*))\S+",
     re.DOTALL,
 )
 _CONTROLS = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -69,7 +69,7 @@ Launcher = Callable[..., Process]
 
 
 def redact(text: str) -> str:
-    return _SECRETS.sub("[redacted]", text)
+    return _SECRETS.sub(lambda match: (match.group("label") or "") + "[redacted]", text)
 
 
 def _printable(text: str) -> str:
