@@ -3,8 +3,8 @@ import SectionHeading from "./SectionHeading.astro";
 
 const audiences = [
   { title: "Preparing for a practical interview", text: "Live debugging rounds and take-home feature tasks, rehearsed on real repositories against the clock." },
-  { title: "Joining a new codebase", text: "Read before changing, find the right place for a fix, leave the tests stronger than you found them." },
-  { title: "Learning to lead an AI agent", text: "Direct your agent on a realistic task, then check its work with tests, regression evidence and diff scope." },
+  { title: "Joining a new codebase", text: "Read before changing, find the right place for a fix, and make sure the tests end up stronger than before." },
+  { title: "Working with an AI agent every day", text: "Plan before you prompt, keep the agent away from the tests, and check its work against hidden checks and its real diff." },
 ];
 const card = "surface spotlight group rise flex flex-col justify-between gap-6 p-6";
 const h3 = "text-lg font-semibold tracking-tight";
@@ -13,7 +13,7 @@ const p = "mt-2 text-sm leading-relaxed text-muted";
 <section class="skills-section mx-auto w-[min(1200px,calc(100%-40px))] py-20 lg:py-28" id="practice" aria-labelledby="practice-heading">
   <SectionHeading eyebrow="What you practise" id="practice-heading">
     <Fragment slot="title">The skills the job<br>actually asks for.</Fragment>
-    Puzzles train you to recall algorithms. Patchground trains the habits that matter on a team and in a practical interview, and gives you evidence to show for them.
+    Puzzles train you to recall algorithms. Patchground trains what matters when an agent writes the code: understanding the problem, planning the change, directing the agent and checking its work.
   </SectionHeading>
 
   <div class="bento grid gap-4 md:grid-cols-3">
@@ -31,24 +31,24 @@ const p = "mt-2 text-sm leading-relaxed text-muted";
           <span class="mt-2 text-subtle"># ticket: "last page returns out of range"</span>
         </div>
       </div>
-      <div><h3 class={h3}>Debugging unfamiliar code</h3><p class={p}>Trace a symptom from a support ticket to its root cause in a codebase you have never opened.</p></div>
+      <div><h3 class={h3}>Debugging unfamiliar code</h3><p class={p}>Trace a symptom from a support ticket to its root cause in a codebase you have never opened, then turn it into a plan.</p></div>
     </article>
 
     <article class={card} data-spotlight>
       <div class="grid grid-cols-2 gap-2 font-mono text-2xs" aria-hidden="true">
         <div class="rounded-xl border border-fail/30 bg-fail/[0.06] p-3"><span class="text-subtle">original code</span><p class="mt-6 text-sm text-fail">✗ fails</p></div>
-        <div class="rounded-xl border border-pass/30 bg-pass/[0.06] p-3"><span class="text-subtle">your fix</span><p class="mt-6 text-sm text-pass">✓ passes</p></div>
+        <div class="rounded-xl border border-pass/30 bg-pass/[0.06] p-3"><span class="text-subtle">final code</span><p class="mt-6 text-sm text-pass">✓ passes</p></div>
       </div>
-      <div><h3 class={h3}>Proving the fix</h3><p class={p}>Write a regression test that fails before your change and passes after. Patchground runs it on both versions to check.</p></div>
+      <div><h3 class={h3}>Proving the fix</h3><p class={p}>Ask for a regression test that fails before the change and passes after. Patchground runs it on both versions to check.</p></div>
     </article>
 
     <article class={card} data-spotlight>
       <div class="flex flex-wrap gap-2 font-mono text-2xs" aria-hidden="true">
-        {["Claude Code", "Codex", "local model", "no AI at all"].map((tool, i) => (
-          <span class:list={["rounded-full border px-2.5 py-1 transition", i === 3 ? "border-patch/40 text-patch-soft" : "border-line-strong text-muted group-hover:border-subtle"]}>{tool}</span>
+        {["Claude Code", "Codex CLI", "Gemini CLI", "Cursor CLI", "pi"].map((tool) => (
+          <span class="rounded-full border border-line-strong px-2.5 py-1 text-muted transition group-hover:border-patch/40 group-hover:text-patch-soft">{tool}</span>
         ))}
       </div>
-      <div><h3 class={h3}>Working with your AI</h3><p class={p}>Direct Claude Code, Codex, a local model or no tool at all. Then use the outcomes to check what it really changed.</p></div>
+      <div><h3 class={h3}>Directing your own agent</h3><p class={p}>Drive the agent CLI you already use, with your own login. Then review its diff and see what it really changed.</p></div>
     </article>
 
     <article class={card} data-spotlight>
@@ -65,15 +65,15 @@ const p = "mt-2 text-sm leading-relaxed text-muted";
         <span class="flex justify-between rounded-md border border-line px-2.5 py-1.5 text-muted">tests/test_charge.py<span class="text-pass">in scope</span></span>
         <span class="flex justify-between rounded-md border border-dashed border-line-strong px-2.5 py-1.5 text-subtle">README.md<span>outside</span></span>
       </div>
-      <div><h3 class={h3}>Keeping the change in scope</h3><p class={p}>Fix the problem in the right place. The report shows exactly which files your diff touched.</p></div>
+      <div><h3 class={h3}>Keeping the change in scope</h3><p class={p}>Point your agent at the right place. The report checks whether your plan named the files the change really touched.</p></div>
     </article>
 
     <article class={card} data-spotlight>
       <div class="flex items-center gap-4" aria-hidden="true">
         <svg class="size-16 -rotate-90" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-line-strong)" stroke-width="3"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-patch)" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="15" class="transition-[stroke-dashoffset] duration-700 group-hover:[stroke-dashoffset:24]"/></svg>
-        <span class="font-mono text-sm text-muted"><span class="text-2xl text-fg">38</span> / 45 min<br><span class="text-2xs text-subtle">6 checks · 1 hint</span></span>
+        <span class="font-mono text-sm text-muted"><span class="text-2xl text-fg">38</span> / 45 min<br><span class="text-2xs text-subtle">2 prompts · 1 hint</span></span>
       </div>
-      <div><h3 class={h3}>Working to a timebox</h3><p class={p}>Every challenge has a realistic timebox. See how long you really took and how many hints you used.</p></div>
+      <div><h3 class={h3}>Working to a timebox</h3><p class={p}>Every challenge has a realistic timebox. See how long you really took, how many prompts you sent and how many hints you used.</p></div>
     </article>
 
     <article class:list={[card, "audience md:col-span-2"]} id="who" aria-labelledby="who-heading" data-spotlight>

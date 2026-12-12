@@ -5,10 +5,9 @@ const skillUrl = `${REPO}/blob/main/skills/patchground/SKILL.md`;
 const agentPrompt = `Read ${skillUrl} and use it to guide me through getting started with Patchground. Ask before installing anything or changing files. Do not solve the challenge unless I ask.`;
 
 const commands = [
-  "uv tool install patchground",
+  "uv tool install git+https://github.com/franndeli/patchground@feat/ai-native",
   "pgnd doctor",
-  "pgnd list --builtin",
-  "pgnd start pagination-last-page",
+  "pgnd start duplicate-charges-on-retry --agent claude --record-thinking",
 ];
 ---
 <section class="install-section relative isolate overflow-hidden py-20 lg:py-28" id="install" aria-labelledby="install-heading">
@@ -19,9 +18,9 @@ const commands = [
     <div class="install-copy rise">
       <p class="eyebrow">Install</p>
       <h2 id="install-heading" class="mt-5 text-[clamp(32px,4.2vw,52px)] leading-[1.05] font-semibold tracking-[-0.035em]">From install<br>to first ticket.</h2>
-      <p class="mt-5 max-w-md text-[15px] leading-relaxed text-muted">Patchground is an early, working release on PyPI. The curated challenges ship with the CLI, so there is nothing else to download.</p>
+      <p class="mt-5 max-w-md text-[15px] leading-relaxed text-muted">Agent sessions are not in a release yet: until the next one, install the development version from GitHub as shown. The stable 0.2.0 release on PyPI has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code>. Both ship the curated challenges, so there is nothing else to download.</p>
       <ul class="requirements mt-6 grid gap-2 text-sm text-muted">
-        {["Python 3.12+ and uv", "Git and a running Docker engine (or Podman)", "macOS or Linux; Windows through WSL2"].map((r) => <li class="flex gap-2"><span class="text-patch" aria-hidden="true">↳</span>{r}</li>)}
+        {["Python 3.12+ and uv", "Git and a running Docker engine (or Podman)", "For agent sessions, an agent CLI you are logged in to: Claude Code, Codex CLI, Gemini CLI, Cursor CLI or pi", "macOS or Linux; Windows through WSL2"].map((r) => <li class="flex gap-2"><span class="text-patch" aria-hidden="true">↳</span>{r}</li>)}
       </ul>
       <div class="install-links mt-6 flex flex-wrap gap-5">
         <a class="link text-sm" href={`${REPO}/blob/main/docs/first-session.md`}>First-session guide <span aria-hidden="true">↗</span></a>
@@ -36,12 +35,12 @@ const commands = [
       </div>
       <pre class="setup-code overflow-x-auto p-5 font-mono text-[13px] leading-7 text-fg"><code id="install-command">{commands.join("\n")}</code></pre>
       <p class="copy-status min-h-5 px-5 text-xs text-pass" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
-      <div class="setup-footer border-t border-line px-5 py-4 text-xs leading-relaxed text-subtle">Then open the printed workspace in your editor and run <code class="code-chip">pgnd check</code> as you go. Finish with <code class="code-chip">pgnd submit</code>.</div>
+      <div class="setup-footer border-t border-line px-5 py-4 text-xs leading-relaxed text-subtle">Then open the printed workspace, write your plan in <code class="code-chip">PLAN.md</code> and send it with <code class="code-chip">pgnd prompt "Implement PLAN.md. Add a regression test first."</code> Run <code class="code-chip">pgnd check</code> and <code class="code-chip">pgnd diff</code>, and finish with <code class="code-chip">pgnd submit</code>. Editor extensions also work, but then Patchground cannot see your prompts.</div>
     </div>
   </div>
 
   <aside class="surface rise mx-auto mt-10 w-[min(1200px,calc(100%-40px))] rounded-2xl border border-patch/30 p-6 sm:p-8" aria-labelledby="agent-guide-heading">
-    <p class="eyebrow">Bring your own agent</p>
+    <p class="eyebrow">Guide skill</p>
     <h3 id="agent-guide-heading" class="mt-3 text-2xl font-semibold tracking-tight">Rather ask your agent?</h3>
     <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Give it the Patchground guide skill. It can help you get set up, pick a challenge, and understand what to do next. Paste this prompt into your own AI assistant:</p>
     <p class="mt-5 rounded-lg border border-line bg-panel p-4 font-mono text-sm leading-relaxed break-words text-fg" id="agent-prompt">{agentPrompt}</p>

@@ -63,7 +63,7 @@ export const PLATFORMS = [
   {
     name: "Patchground",
     ours: true,
-    cells: ["A real repository with a bug report or feature ticket", "Your editor, on your machine, with any AI or none", "Docker, on your machine", "Verified outcomes: checks, regression proof, diff scope, time. No score.", "No", "Yes, Apache-2.0"],
+    cells: ["A real repository with a bug report or feature ticket", "Your plan in your editor, built by your own AI agent; or by hand", "Docker, on your machine", "Three separate parts: verified checks, a fixed planning rubric, process signals. No score.", "No", "Yes, Apache-2.0"],
     sources: [],
   },
   {
