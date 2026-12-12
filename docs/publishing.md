@@ -61,8 +61,8 @@ reported Worker is `patchground` and retain its deployment version ID with the s
 
 Fetch `https://patchground.dev/` and `https://patchground.dev/catalog.json` after deployment. Use a
 normal browser if an automated client receives a bot-policy error. Check the actual changed content
-and its asset links, not just HTTP 200 or the CLI's upload success. For the guide card, confirm its
-skill URL resolves and that copying the visible prompt works. A failed public check is an unresolved
+and its asset links, not just HTTP 200 or the CLI's upload success. Confirm that both Copy buttons copy the
+visible commands and that the guide-skill link resolves. A failed public check is an unresolved
 deployment, not permission to alter DNS or disable security controls. Dashboard automation and DNS
 changes need their own explicit approval.
 

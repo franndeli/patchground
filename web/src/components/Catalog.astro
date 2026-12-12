@@ -10,10 +10,10 @@ const { view } = Astro.props;
   <div class="catalog-toolbar mb-5 flex flex-wrap items-center gap-3">
     <div class="filters flex flex-wrap gap-1.5" role="group" aria-label="Filter challenges" hidden>
       {view.filters.map((f, i) => (
-        <button type="button" class="filter min-h-9 rounded-full border border-line-strong px-3 text-sm text-muted transition-colors hover:border-fg hover:text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-paper" data-filter={f.id} aria-pressed={i === 0 ? "true" : "false"}>{f.label} <span class="ml-0.5 font-mono text-2xs opacity-70">{f.count}</span></button>
+        <button type="button" class="filter min-h-9 rounded-full border border-line-strong px-3 text-sm text-muted transition-colors hover:border-fg hover:text-fg aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-paper" data-filter={f.id} aria-pressed={i === 0 ? "true" : "false"}>{f.label} <span class="ml-0.5 font-mono text-2xs">{f.count}</span></button>
       ))}
     </div>
-    <label class="search relative min-w-56 flex-1 sm:max-w-72" hidden>
+    <label class="search relative min-w-[min(14rem,100%)] flex-1 sm:max-w-72" hidden>
       <span class="sr-only">Search challenges by title, tag or pack</span>
       <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="search" id="catalog-search" placeholder="Search title, tag, pack" autocomplete="off" class="h-10 w-full rounded-lg border border-line-strong bg-paper pr-3 pl-9 text-sm text-fg placeholder:text-subtle hover:border-fg focus:border-fg focus:outline-none">
@@ -26,7 +26,7 @@ const { view } = Astro.props;
       <article class="challenge-card group relative grid gap-x-10 gap-y-3 py-5 sm:grid-cols-[minmax(0,1fr)_auto]" data-facets={e.facets} data-tags={e.tags.join(" ")} data-search={e.search} data-challenge={e.id} data-pack={e.pack}>
         <div class="challenge-summary min-w-0">
           <h2 class="text-xl font-bold tracking-tight"><a class="after:absolute after:inset-0 group-hover:underline group-hover:decoration-patch group-hover:decoration-2 group-hover:underline-offset-4" href={e.ticket}>{e.title}<span class="sr-only">: read the ticket</span></a></h2>
-          <p class="mt-1 max-w-[72ch] text-[15px] leading-relaxed text-muted">{e.summary}</p>
+          <p class="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">{e.summary}</p>
           <p class="challenge-topic mt-3 flex flex-wrap items-center gap-2 text-xs text-subtle">
             <span class="pack-chip font-mono text-2xs">{e.pack}</span>
             {e.packInfo.kind === "built-in"
@@ -51,16 +51,16 @@ const { view } = Astro.props;
     <button type="button" class="btn" id="catalog-next">Next</button>
   </nav>
 
-  <p class="catalog-note mt-6 max-w-[80ch] text-sm leading-relaxed text-subtle">Difficulty and realism are not yet human-rated. Challenges marked AI-generated were drafted with a coding agent and validated like any other. <strong class="font-medium text-muted">built-in</strong> means shipped with the CLI and validated in this repository's CI; <strong class="font-medium text-muted">verified</strong> means a community pack whose every challenge passed <code class="code-chip">pgnd validate</code> in Patchground's CI on the date shown. Installing packs by name from the CLI is planned; today the CLI runs challenges from a local path or a pack URL. <a class="link" href={FIRST_SESSION}>How to run one <Arrow out /></a></p>
+  <p class="catalog-note mt-6 max-w-[56ch] text-sm leading-relaxed text-subtle">Difficulty and realism are not yet human-rated. Challenges marked AI-generated were drafted with a coding agent and validated like any other. <strong class="font-medium text-muted">built-in</strong> means shipped with the CLI and validated in this repository's CI; <strong class="font-medium text-muted">verified</strong> means a community pack whose every challenge passed <code class="code-chip">pgnd validate</code> in Patchground's CI on the date shown. Installing packs by name from the CLI is planned; today the CLI runs challenges from a local path or a pack URL. <a class="link" href={FIRST_SESSION}>How to run one <Arrow out /></a></p>
 </section>
 
 <section class="packs-section wrap pt-20 sm:pt-24" id="packs" aria-labelledby="packs-heading">
   <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
     <div>
       <h2 id="packs-heading" class="section-title">Packs stay with their authors.</h2>
-      <p class="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-muted">A pack is a git repository with a <code class="code-chip">pack.yaml</code> and one folder per challenge. Patchground only indexes it after re-validating every challenge in its own CI. Stars and forks come from the host.</p>
+      <p class="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-muted">A pack is a git repository with a <code class="code-chip">pack.yaml</code> and one folder per challenge. Patchground only indexes it after re-validating every challenge in its own CI. Stars and forks come from the host.</p>
     </div>
-    <div class="packs-toolbar flex items-center gap-4">
+    <div class="packs-toolbar flex flex-wrap items-center gap-x-4 gap-y-2">
       <p class="catalog-count font-mono text-xs text-subtle">{view.packSummary}</p>
       <label class="sort flex items-center gap-2 text-sm text-subtle" hidden><span>Sort by</span><select id="pack-sort" class="rounded-lg border border-line-strong bg-paper px-2 py-1.5 text-sm text-fg"><option value="stars">Most starred</option><option value="verified">Recently verified</option><option value="newest">Newest</option><option value="count">Most challenges</option></select></label>
     </div>
@@ -74,7 +74,7 @@ const { view } = Astro.props;
             ? <span class="badge-builtin">built-in</span>
             : <span class="badge-verified" title="Passed pgnd validate in Patchground CI">verified · {day(p.verified_at)}</span>}
         </div>
-        <p class="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-muted">{p.description}</p>
+        <p class="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-muted">{p.description}</p>
         <p class="pack-meta mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-2xs text-subtle">
           <span>{p.countLabel}</span><span>{p.types}</span>
           {p.kind === "community" ? <><span>{p.stars} stars</span><span>{p.forks} forks</span><span>verified {day(p.verified_at)}</span></> : <span>validated in CI on every push</span>}

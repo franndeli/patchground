@@ -19,19 +19,19 @@ const { challenges } = Astro.props;
   <dl class="mt-10 grid gap-x-10 border-t border-line text-[15px] leading-relaxed md:grid-cols-2 lg:mt-14 lg:grid-cols-4">
     <div class="border-b border-line py-5 lg:border-b-0">
       <dt class="font-bold">You need</dt>
-      <dd class="mt-1 text-muted">Python 3.12+, uv, Git, a running Docker engine, and one agent CLI you are logged in to: {AGENTS}. Only pi is tested end to end so far.</dd>
+      <dd class="mt-1 text-muted">Python 3.12+, uv, Git, Docker, and an agent CLI you are logged in to: {AGENTS}. Only pi is tested end to end so far.</dd>
     </div>
     <div class="border-b border-line py-5 lg:border-b-0">
       <dt class="font-bold">It costs</dt>
-      <dd class="mt-1 text-muted">Nothing. Apache-2.0, no account, no API key, no built-in AI. Your agent runs on your own login, and your plan and prompts are never uploaded.</dd>
+      <dd class="mt-1 text-muted">Patchground is free and uploads nothing: no account, no API key, no built-in AI. Your agent’s own billing and data settings apply.</dd>
     </div>
-    <div class="border-b border-line py-5 lg:border-b-0">
+    <div class="border-b border-line py-5 md:border-b-0">
       <dt class="font-bold">Release</dt>
-      <dd class="mt-1 text-muted">Agent sessions are not in a release yet, so this installs the development branch. The stable 0.2.0 on PyPI has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code></dd>
+      <dd class="mt-1 text-muted">Agent sessions are not released yet, so this installs the development branch. Stable 0.2.0 has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code></dd>
     </div>
     <div class="py-5">
       <dt class="font-bold">A guide, if you want one</dt>
-      <dd class="mt-1 text-muted">Give your own AI assistant the <a class="link text-fg" href={`${REPO}/blob/main/skills/patchground/SKILL.md`}>guide skill</a>. It explains the commands and does not solve the challenge unless you ask. <a class="link whitespace-nowrap text-fg" href={`${REPO}/blob/main/README.md#use-your-ai-assistant-as-a-guide`}>Set it up <Arrow out /></a></dd>
+      <dd class="mt-1 text-muted">The <a class="link text-fg" href={`${REPO}/blob/main/skills/patchground/SKILL.md`}>guide skill</a> lets your own AI assistant explain the commands. It does not solve the challenge unless you ask. <a class="link whitespace-nowrap text-fg" href={`${REPO}/blob/main/README.md#use-your-ai-assistant-as-a-guide-to-the-cli`}>Set it up <Arrow out /></a></dd>
     </div>
   </dl>
 </section>

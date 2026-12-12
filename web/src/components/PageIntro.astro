@@ -1,8 +1,4 @@
----
-interface Props { id?: string }
-const { id } = Astro.props;
----
 <div class="page-intro wrap pt-10 sm:pt-16">
-  <h1 id={id} class="page-title max-w-[18ch]"><slot name="title" /></h1>
-  <p class="mt-6 max-w-[62ch] text-lg leading-relaxed text-muted"><slot /></p>
+  <h1 class="page-title max-w-[18ch]"><slot name="title" /></h1>
+  <p class="mt-6 max-w-[50ch] text-lg leading-relaxed text-muted"><slot /></p>
 </div>

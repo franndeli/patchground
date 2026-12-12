@@ -13,9 +13,12 @@ for (const name of ["hero", "install"]) {
   const status = document.querySelector(`#${name}-copy-status`);
   if (!button || !content || !status || !navigator.clipboard?.writeText) continue;
 
+  let busy = false;
   button.hidden = false;
   button.addEventListener("click", async () => {
-    button.disabled = true;
+    if (busy) return;
+    busy = true;
+    button.setAttribute("aria-disabled", "true");
     status.textContent = "";
     try {
       await navigator.clipboard.writeText(content.textContent.trim());
@@ -23,7 +26,8 @@ for (const name of ["hero", "install"]) {
     } catch {
       status.textContent = copyMessages.failure;
     } finally {
-      button.disabled = false;
+      busy = false;
+      button.setAttribute("aria-disabled", "false");
     }
   });
 }

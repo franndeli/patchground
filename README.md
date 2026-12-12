@@ -34,7 +34,7 @@ verified, how you thought and how you worked.
 
 > **Status: early release.** Curated Python and TypeScript challenges ship with the CLI:
 > debugging, feature work and architecture. `pgnd list --builtin` or the
-> [catalog](https://patchground.dev/challenges.html) shows the current set. Difficulty is not yet
+> [catalog](https://patchground.dev) shows the current set. Difficulty is not yet
 > human-rated.
 
 ## Quick start

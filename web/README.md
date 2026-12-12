@@ -98,7 +98,7 @@ URLs; hashed assets live under `/_astro/`, so the site is served from a domain r
 
 ## Browser review checklist
 
-Desktop and 375px mobile: no horizontal overflow on any page; the whole hero fits the first screen;
+Desktop and 375px mobile: no horizontal overflow on any page; the headline, the sentence and the commands fit the first screen;
 recorded output wraps rather than scrolls; facet filters work by keyboard with visible focus and an
 announced count; copy succeeds, and denied/unavailable clipboard degrades gracefully; with scripts
 disabled every command, challenge and link is still visible; no console errors.

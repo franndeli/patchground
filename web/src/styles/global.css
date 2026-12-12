@@ -50,7 +50,7 @@
 @utility wrap { @apply mx-auto w-[min(1120px,calc(100%-40px))] sm:w-[min(1120px,calc(100%-64px))]; }
 @utility link { @apply underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-patch; }
 @utility btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line-strong bg-paper px-3.5 text-sm font-medium text-fg transition-colors hover:border-fg disabled:cursor-not-allowed disabled:opacity-40; }
-@utility code-chip { @apply whitespace-nowrap rounded-md bg-wash px-1.5 py-0.5 font-mono text-fg; }
+@utility code-chip { @apply inline-block max-w-full rounded-md break-words bg-wash px-1.5 py-0.5 font-mono text-[13px] text-fg; }
 @utility badge { @apply inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-2xs; }
 @utility badge-builtin { @apply badge border-line-strong text-subtle; }
 @utility badge-verified { @apply badge border-pass-ink/30 bg-pass-ink/5 text-pass-ink; }
@@ -65,6 +65,7 @@
 .term ::selection { background: var(--color-patch); color: var(--color-term); }
 .term :focus-visible { outline-color: var(--color-term-fg); }
 .term-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term-token { display: inline-block; max-width: 100%; text-indent: 0; }
 .term-line[data-kind="cmd"] { @apply text-term-fg; padding-left: 2ch; text-indent: -2ch; }
 .term-line[data-kind="cmd"]::before { content: "$ "; color: var(--color-patch); }
 .term-line[data-kind="head"] { @apply text-term-fg; }

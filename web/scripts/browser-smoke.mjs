@@ -48,6 +48,9 @@ try {
 
   const button = page.locator("#copy-install-command");
   await button.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("#install-copy-status").textContent.startsWith("Copied."));
+  assert.equal(await page.evaluate(() => document.activeElement.id), "copy-install-command", "copying by keyboard keeps focus on the button");
   await page.keyboard.press("Tab");
   assert.match(await page.evaluate(() => document.activeElement.textContent.trim()), /^Browse the \d+ challenges$/);
   console.log("PASS: keyboard focus reaches the challenges link after the copy button");
@@ -98,6 +101,17 @@ try {
     }
   }
   console.log("PASS: every page holds at 320px, 375px and desktop with no horizontal overflow in either color preference");
+
+  await page.goto(url);
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "24px"; });
+  const clipped = await page.evaluate(() => [...document.querySelectorAll(".term *")].filter((element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.right > element.closest(".term").getBoundingClientRect().right + 1;
+  }).map((element) => element.textContent.slice(0, 40)));
+  assert.deepEqual(clipped, [], "recorded output is clipped when text is enlarged");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "enlarged text overflows the page");
+  console.log("PASS: at 320px with text enlarged to 150%, recorded output wraps instead of being clipped");
 
   const unavailable = await browser.newContext();
   await unavailable.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));

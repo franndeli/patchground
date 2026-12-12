@@ -10,7 +10,7 @@ import { CHECKED_ON, PLATFORMS, QUOTES, ROWS } from "../lib/compare.mjs";
       {QUOTES.map((q) => (
         <li class="quote border-b border-line py-7">
           <blockquote cite={q.source}>
-            <p class="max-w-[56ch] text-[19px] leading-normal font-medium tracking-[-0.01em]">“{q.text}”</p>
+            <p class="max-w-[44ch] text-[19px] leading-normal font-medium tracking-[-0.01em]">“{q.text}”</p>
             <footer class="mt-4 text-sm leading-relaxed text-subtle">
               <span class="block font-bold text-fg">{q.who}</span>
               <span class="block">{q.role} · <span class="quote-date">{q.date}</span></span>
@@ -49,7 +49,7 @@ import { CHECKED_ON, PLATFORMS, QUOTES, ROWS } from "../lib/compare.mjs";
       </tbody>
     </table>
   </div>
-  <p class="compare-sources mt-5 max-w-[90ch] text-sm leading-relaxed text-subtle">
+  <p class="compare-sources mt-5 max-w-[56ch] text-sm leading-relaxed text-subtle">
     Sources: {PLATFORMS.filter((p) => p.sources.length).map((p, i) => (
       <>{i > 0 && " · "}<span class="text-muted">{p.name}</span> {p.sources.map((s, k) => <>{k > 0 && ", "}<a class="link" href={s.url}>{s.label}</a></>)}</>
     ))}. Products change; if a cell is out of date, <a class="link" href={`${REPO}/issues`}>open an issue</a>. Exercism and CodeCrafters are excellent; use them too. Patchground is narrower: unfamiliar codebases, your own tools, and outcomes your tests can back.

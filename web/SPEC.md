@@ -91,8 +91,8 @@ reads an explicit allowlist of public fields (id, title, summary, type, language
 timebox, provenance) and never opens `workspace/`, `checks/`, `solution/` or `debrief/`, so
 hidden checks, hints and reference solutions cannot reach the page. Card links go to public
 tickets. Filters are bounded facets (difficulty; type and language once more than one exists)
-rather than one control per tag, so the toolbar stays usable as the collection grows; tags remain
-on the cards as data for a future search. Nothing generated is committed, so the site cannot
+rather than one control per tag, so the toolbar stays usable as the collection grows; tags stay
+on the cards and are matched by the search box. Nothing generated is committed, so the site cannot
 drift from its inputs: a change to the manifests or the registry index appears on the next build.
 `PATCHGROUND_SITE_DATA` points a build at another repository root (used by the tests). When packs exist,
 the generator reads their indexes with the same HTML/JSON contract. Registry data is untrusted:

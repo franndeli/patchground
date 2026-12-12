@@ -17,7 +17,8 @@ export const PUBLIC_FIELDS = ["id", "title", "summary", "type", "languages", "ta
 export const LEVELS = ["beginner", "intermediate", "advanced"];
 
 const unquote = (s) => (/^(["']).*\1$/.test(s) ? s.slice(1, -1) : s);
-export const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const NAMES = { typescript: "TypeScript", javascript: "JavaScript" };
+export const title = (s) => NAMES[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
 export const day = (iso) => (typeof iso === "string" ? iso.slice(0, 10) : "");
 export const httpsUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>`\\]+$/.test(u) ? u : null);
 const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
