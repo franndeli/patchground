@@ -11,7 +11,7 @@ const parts = [
     { dt: "Plan before first prompt", dd: '<span class="text-pass">met</span>' },
     { dt: "Plan complete", dd: '<span class="text-pass">met</span>' },
     { dt: "Plan names touched files", dd: '<span class="text-fail">not met</span>' },
-    { dt: "Agent wrote the code", dd: '<span class="text-pass">met</span>' },
+    { dt: "Code not dictated", dd: '<span class="text-pass">met</span>' },
   ] },
   { m: 3, title: "How you worked", rows: [
     { dt: "Prompts · plan revisions", dd: "2 prompts · 1 revision · 0 hints" },
@@ -21,7 +21,7 @@ const parts = [
 ];
 const callouts = [
   { m: 1, q: "Does the agent's code work?", a: "Visible and hidden checks run fresh in Docker on the final code. The new regression test runs on the original code and the final code, and only counts if it catches the bug. Deleted tests or dropped assertions are flagged." },
-  { m: 2, q: "How did you think?", a: "A fixed, deterministic rubric with four criteria, each met, not met or not observed: the plan was written before the first prompt; it covers problem, approach, steps and verification; it names the files the change really touched; and the agent wrote the code rather than you pasting it in through your prompts." },
+  { m: 2, q: "How did you think?", a: "A fixed, deterministic rubric with four criteria, each met, not met or not observed: the plan was written before the first prompt; it covers problem, approach, steps and verification; it names the files the change really touched; and the code was not pasted in through your prompts. The plan checks are structural, not a judgement of your reasoning." },
   { m: 3, q: "How did you work?", a: "Process signals: prompts sent, plan revisions, whether you ran checks and reviewed the diff after the last prompt, and hints used. Prompts sent from an editor extension are not visible to Patchground, so those signals read \"not observed\". Thinking capture is opt-in: with --record-thinking your prompts, plan snapshots and the agent transcript stay in the local session folder and are never uploaded; without it only counts, hashes and timings are kept." },
   { m: 3, q: "Did the agent stay away from the tests?", a: "Hidden checks are sealed in a container image, not anywhere in the session folder. A canary notice and scans of the agent's output, your prompts and the final code record any probing. This is evidence for practice, not proctoring: the catalog is public." },
 ];

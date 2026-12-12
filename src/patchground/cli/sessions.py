@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -33,7 +34,7 @@ from patchground.sessions import (
     session_status,
     start_session,
 )
-from patchground.sessions.models import SnapshotStatus
+from patchground.sessions.models import AgentStart, SnapshotStatus
 
 Result = StartedSession | CheckResult | SessionStatus | ResetResult
 JsonOption = Annotated[bool, typer.Option("--json", help="Print one JSON document.")]
@@ -178,7 +179,8 @@ def start(
         typer.Option(
             "--agent",
             help="Start an agent session with your own agent CLI: claude, codex, gemini, "
-            "cursor, pi, or an absolute path to a command.",
+            "cursor, pi, an absolute path to a command, or editor for an editor extension "
+            "(prompts not observed).",
         ),
     ] = None,
     record_thinking: Annotated[
@@ -192,12 +194,17 @@ def start(
     json_mode: JsonOption = False,
 ) -> None:
     """Start a challenge: a built-in ID, a local folder or an approved installed pack ID."""
-    capture = bool(record_thinking)
-    if agent is not None and record_thinking is None and not json_mode:
-        capture = _ask_thinking_capture()
+    prepared: AgentStart | None = None
+    if agent is not None:
+        try:
+            prepared = prepare_start(agent, record_thinking=bool(record_thinking))
+        except SessionError as exc:
+            emit_error("environment", str(exc), json_mode)
+            raise typer.Exit(EXIT_ERROR) from exc
+        if record_thinking is None and not json_mode and sys.stdin.isatty():
+            prepared = prepared.model_copy(update={"record_thinking": _ask_thinking_capture()})
 
     def operation(approved: bool, identity: str | None) -> StartedSession:
-        prepared = prepare_start(agent, record_thinking=capture) if agent is not None else None
         return start_session(
             path,
             timer=not no_timer,

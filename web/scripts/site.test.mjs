@@ -119,7 +119,7 @@ test("agent sessions lead: the hero, the steps, the report and install show the 
   assert.match(text(hero), /Verified checks[\s\S]*How you thought[\s\S]*How you worked/);
   const report = html.match(/class="report-sheet[\s\S]*?<\/footer>/)[0];
   assert.match(text(report), /Verified checks[\s\S]*How you thought[\s\S]*How you worked[\s\S]*no overall score/);
-  for (const criterion of ["Plan before first prompt", "Plan complete", "Plan names touched files", "Agent wrote the code"]) assert.ok(report.includes(criterion), criterion);
+  for (const criterion of ["Plan before first prompt", "Plan complete", "Plan names touched files", "Code not dictated"]) assert.ok(report.includes(criterion), criterion);
   const page = text(html);
   assert.match(page, /not observed/);
   assert.match(page, /No LLM judge/);

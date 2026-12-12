@@ -44,9 +44,9 @@ def word_count(plan: str | None) -> int:
     return 0 if plan is None else len(_WORD.findall(own_text(plan)))
 
 
-def section_words(plan: str) -> dict[str, int]:
-    """Own words under each template section; sections the user removed count zero."""
-    counts = dict.fromkeys(SECTIONS, 0)
+def section_words(plan: str) -> dict[str, tuple[int, int]]:
+    """Own words and distinct words under each template section; a removed section counts zero."""
+    words: dict[str, list[str]] = {name: [] for name in SECTIONS}
     current: str | None = None
     for line in _COMMENT.sub("", plan).splitlines():
         heading = _HEADING.match(line)
@@ -55,8 +55,8 @@ def section_words(plan: str) -> dict[str, int]:
             current = next((name for name in SECTIONS if title.startswith(name.lower())), None)
             continue
         if current is not None:
-            counts[current] += len(_WORD.findall(line))
-    return counts
+            words[current] += [word.lower() for word in _WORD.findall(line)]
+    return {name: (len(found), len(set(found))) for name, found in words.items()}
 
 
 def named_paths(plan: str, candidates: set[str]) -> set[str]:

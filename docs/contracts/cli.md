@@ -99,13 +99,15 @@ metadata without Docker, including after submission; no restore operation is pro
 background capture is deferred. Checkpoints never modify the learner's Git repository.
 
 Agent sessions (REQ-001 to REQ-010 in `patchground-goal`): `start --agent <name|absolute path>`
-accepts `claude`, `codex`, `gemini`, `cursor`, `pi` or an executable path, and refuses a missing CLI
-with exit `2` before resolving or building anything. `--record-thinking/--no-record-thinking` sets
-opt-in thinking capture; interactive human start asks (default no), JSON start never prompts and
-defaults to off. `prompt <text> [--session]` runs the session's agent headless in the workspace,
+accepts `claude`, `codex`, `gemini`, `cursor`, `pi`, `editor` (sealed session for editor extensions,
+no `prompt`) or an executable path, and refuses a missing CLI with exit `2` before resolving or
+building anything; `ai_policy: forbidden` challenges are refused. `--record-thinking/--no-record-thinking` sets
+opt-in thinking capture; human start asks only on a terminal (default no), otherwise and in JSON
+it defaults to off. `prompt <text> [--session]` runs the session's agent headless in the workspace,
 streams its readable output in human mode, and returns `{session, index, exit_code,
 duration_seconds, integrity, thinking_recorded}`; it exits `0` when the agent exits `0`, `1` when the
-agent fails and `2` for a classic or submitted session, a missing agent or storage problems.
+agent fails and `2` for a classic, editor-only or submitted session, a prompt already running, a
+missing agent or storage problems. `reset` and `submit` exit `2` while a prompt runs.
 `diff [--session]` returns `{session, files: [{path, kind, diff}]}` against the starting files and
 records a review; binary or over-1-MiB files are named without content. Both reject classic and
 submitted sessions. `submit` adds the agent parts to the report of agent sessions.

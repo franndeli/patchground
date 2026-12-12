@@ -80,7 +80,7 @@ output enter the journal.
 ## Event log
 
 One JSON object per line: `{ts, type, data}`. Types: `session_started`, `check_run` (per-test results,
-duration), `reset`, `hint_revealed`, `command_run`, `submitted`, `agent_prompt` (index, agent,
+duration), `reset`, `hint_revealed`, `command_run`, `submitted`, `agent_prompt_started`, `agent_prompt` (index, agent,
 exit code, duration, word counts, plan digest, user line hashes, integrity counts), `diff_reviewed`,
 `transcript_attached`,
 `debrief_answer`, `history_recorded` (initial checkpoint status). Events are only appended, never rewritten; readers ignore unknown types.
@@ -169,9 +169,12 @@ exit code, duration, word counts, plan digest, user line hashes, integrity count
   never copies hidden checks into `.session/hidden/`, and after the build seals them through the
   sandbox, storing salted hidden-name fingerprints, a canary and the sealed image id in
   `SessionRecord.agent`. Check and submission materialize hidden checks per run from that image.
-  `agent_context`, `record_prompt` and `review_diff` (in `agentmode`) resolve active agent sessions,
-  append `agent_prompt`/`diff_reviewed` under the shared lock, and write readable thinking files only
-  when capture was opted in. The agent process itself runs outside the lock, in `agent`.
+  `reserve_prompt`, `record_prompt` and `review_diff` (in `agentmode`) resolve active agent sessions,
+  append `agent_prompt_started` (index, pid, workspace digest), `agent_prompt` and `diff_reviewed`
+  under the shared lock, and write readable thinking files only when capture was opted in. A
+  reserved prompt whose process is alive blocks another prompt, reset and submission. Without
+  capture, `PLAN.md` is dropped from check checkpoints and the submission bundle. Scratch folders
+  must lie outside the session. The agent process itself runs outside the lock, in `agent`.
 - Hidden checks and the reference solution are never copied into the workspace.
 
 ## Boundary

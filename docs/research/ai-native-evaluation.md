@@ -30,7 +30,7 @@ differs per client [S16]. MCP adds tools and data to a client but does not repla
 
 | Option | Extra key | Extra cost | Hassle for a subscriber | Verdict |
 | --- | --- | --- | --- | --- |
-| **A. Patchground launches the learner's own agent CLI headless in the workspace, using its existing login** | None | None beyond their plan | Pass `--agent claude` once | **Chosen** |
+| **A. Patchground launches the learner's own agent CLI headless in the workspace, using its existing login** | None | No Patchground fee; the agent's configured plan or billing applies | Pass `--agent claude` once | **Chosen** |
 | B. Patchground generates instructions/MCP config and the learner drives the agent in their IDE | None | None | Lowest for IDE users, but Patchground sees no prompts | Supported as the fallback ("outside pgnd"), with fewer observed signals |
 | C. Patchground calls a model API with the learner's key | An API key | Metered tokens on top of the subscription | Subscriptions do not include API keys [S3][S4] | Rejected |
 | D. A Patchground MCP server inside the agent | None | None | Per-client MCP setup | Deferred: more setup, and the agent itself then decides when Patchground observes anything |
@@ -67,7 +67,8 @@ hiding on the learner's machine is impossible. Candidates:
 | **Seal hidden checks inside a container image at start; extract them only into a private temporary folder while `check`/`submit` run** | Every agent, every OS, IDE extensions included | **Chosen** |
 | **Detection: a canary notice where the checks used to be, sealed-path references and hidden-check identifiers in the agent's transcript, prompts and final code** | Agents launched by `pgnd prompt`; workspace scan for all | **Chosen** |
 
-After sealing, the session folder holds no hidden check or solution; reading them needs the
+After sealing, the session folder holds no hidden check or solution (this is not read isolation from
+the same operating-system user); reading them needs the
 container engine or the installed catalog/pack sources, both deliberate steps outside the workspace
 that the detection layer looks for. The report states which protections applied and what was seen;
 it remains evidence for practice, not proctoring.

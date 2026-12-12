@@ -63,9 +63,9 @@ excluded from diff scope and test structure.
 
 | Part | Content |
 | --- | --- |
-| 2. How you thought | `plan_before_prompt` (≥ 30 own plan words at the first `pgnd prompt`), `plan_complete` (≥ 8 own words in Problem, Approach, Steps and Verification), `plan_locates_change` (the plan names ≥ 1 changed workspace file and at least half of the files it names changed), `agent_wrote_code` (≤ 30% of substantive added lines appear verbatim in the plan or prompt hashes). Each is `met`, `not_met` or `not_observed` with a factual reason. |
-| 3. How you worked | Prompts, failed agent runs, plan revisions between prompts, practice checks and checks after the last prompt, `pgnd diff` reviews and whether one followed the last prompt, hints, minutes to the first prompt, agent seconds. |
-| Integrity | Hidden checks sealed, canary observed, references to sealed locations per kind in agent transcripts, hidden-check names in agent output, user prompts and plan, and the final workspace. |
+| 2. How you thought | `plan_before_prompt` (≥ 30 own plan words at the first `pgnd prompt`), `plan_complete` (≥ 8 own words in Problem, Approach, Steps and Verification), `plan_locates_change` (the plan names ≥ 1 changed workspace file and at least half of the files it names changed), `code_not_dictated` (≤ 30% of substantive added lines in code files appear verbatim in the plan or prompt hashes; `not_observed` without a successful prompt), with `plan_complete` also requiring 5 different words per section and `plan_locates_change` using the plans captured at prompt time. Each is `met`, `not_met` or `not_observed` with a factual reason. |
+| 3. How you worked | Prompts, failed agent runs, plan revisions between prompts, code changes made outside `pgnd prompt` (workspace digests before and after each run), practice checks and checks after the last prompt, `pgnd diff` reviews and whether one followed the last prompt, hints, minutes to the first prompt, agent seconds. |
+| Integrity | Hidden checks sealed, canary observed, references to sealed locations per kind in agent output, in the user's prompts and plan, and in the final code; hidden-check names (minus IDs `pgnd check` showed) in the same three places. Transcript-based counts are `null` when no prompt went through Patchground. |
 
 Prompt-based items are `not_observed` when no prompt went through `pgnd prompt` (REQ-010). Thresholds
 are fixed so the same inputs always give the same result (REQ-007). Why not an LLM judge:

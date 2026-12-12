@@ -16,6 +16,8 @@ class OutputParser(Protocol):
 
     def transcript(self) -> str: ...
 
+    def scanned(self) -> str: ...
+
 
 class TextParser:
     """Plain output: every line is shown and kept as it is."""
@@ -30,6 +32,9 @@ class TextParser:
 
     def transcript(self) -> str:
         return "\n".join(self._lines) + ("\n" if self._lines else "")
+
+    def scanned(self) -> str:
+        return self.transcript()
 
 
 def _clip(text: str) -> str:
@@ -53,20 +58,24 @@ class _JsonEventParser:
 
     def __init__(self) -> None:
         self._sections: list[str] = []
+        self._scanned: list[str] = []
 
     def _agent(self, text: str) -> list[str]:
         if not text.strip():
             return []
         self._sections.append(f"### Agent\n\n{text.strip()}\n")
+        self._scanned.append(text)
         return text.strip().splitlines()
 
     def _tool_call(self, name: str, arguments: object) -> list[str]:
         rendered = json.dumps(arguments, ensure_ascii=False, sort_keys=True)
         self._sections.append(f"### Tool call: {name}\n\n{_clip(rendered)}\n")
+        self._scanned.append(rendered)
         return [f"→ {name} {_clip(rendered)[:200]}"]
 
     def _tool_result(self, name: str, text: str) -> None:
         self._sections.append(f"### Tool result: {name}\n\n{_clip(text)}\n")
+        self._scanned.append(text)
 
     def _event(self, event: dict[str, object]) -> list[str]:
         raise NotImplementedError
@@ -76,13 +85,15 @@ class _JsonEventParser:
             event = json.loads(line)
         except json.JSONDecodeError:
             stripped = line.rstrip("\n")
-            if stripped:
-                self._sections.append(f"### Output\n\n{stripped}\n")
+            self._scanned.append(stripped)
             return [stripped] if stripped else []
         return self._event(event) if isinstance(event, dict) else []
 
     def transcript(self) -> str:
         return "\n".join(self._sections)
+
+    def scanned(self) -> str:
+        return "\n".join(self._scanned)
 
 
 class PiJsonParser(_JsonEventParser):
@@ -220,6 +231,9 @@ COMMAND = Adapter(
     lambda exe, prompt: [exe, prompt],
     TextParser,
 )
+
+
+EDITOR = "editor"
 
 
 def adapter_for(agent: str) -> Adapter:

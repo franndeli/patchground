@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import shutil
 import subprocess
 import time
 from collections.abc import Callable
@@ -13,10 +12,10 @@ from pathlib import Path
 from typing import IO, Protocol
 
 from patchground.agent import plan as plans
-from patchground.agent.adapters import ADAPTERS, adapter_for
+from patchground.agent.adapters import ADAPTERS, EDITOR, adapter_for
 from patchground.agent.scan import prompt_integrity
 from patchground.sessions import store
-from patchground.sessions.agentmode import agent_context, record_prompt, review_diff
+from patchground.sessions.agentmode import record_prompt, reserve_prompt, review_diff
 from patchground.sessions.fingerprints import line_hashes
 from patchground.sessions.models import (
     AgentStart,
@@ -37,9 +36,12 @@ Patchground challenge. The developer thinks; you build.
   you. Do not look for them anywhere else: not in parent folders, the installed Patchground
   package, its catalog, container images or the internet. Patchground records attempts.
 - Do not edit `PLAN.md` or this file.
-- You may read and run the visible tests in this folder.
+- Run the visible tests in Patchground's container, not on this machine:
+  `pgnd run -- <test command>` (for example `pgnd run -- python -m pytest -q`). It never includes
+  the hidden checks.
 """
 
+_LABEL = r"[\"']?(?i:api[_-]?key|access[_-]?token|auth[_-]?token|secret|password)[\"']?\s*[:=]\s*"
 _SECRETS = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----"
     r"|\bsk-[A-Za-z0-9_-]{16,}"
@@ -47,7 +49,7 @@ _SECRETS = re.compile(
     r"|\bgithub_pat_[A-Za-z0-9_]{20,}"
     r"|\bAKIA[0-9A-Z]{16}\b"
     r"|\bxox[abprs]-[A-Za-z0-9-]{10,}"
-    r"|(?P<label>(?i:\b(?:api[_-]?key|access[_-]?token|secret|password)\b\s*[:=]\s*))\S+",
+    rf"|(?P<label>{_LABEL})(?P<quote>[\"']?)[^\s\"',}}]+",
     re.DOTALL,
 )
 _CONTROLS = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -64,41 +66,68 @@ class Process(Protocol):
 
     def terminate(self) -> None: ...
 
+    @property
+    def pid(self) -> int: ...
+
 
 Launcher = Callable[..., Process]
 
 
+def _redacted(match: re.Match[str]) -> str:
+    label = match.group("label")
+    return f"{label}{match.group('quote')}[redacted]" if label else "[redacted]"
+
+
 def redact(text: str) -> str:
-    return _SECRETS.sub(lambda match: (match.group("label") or "") + "[redacted]", text)
+    return _SECRETS.sub(_redacted, text)
 
 
-def _printable(text: str) -> str:
-    return _CONTROLS.sub("", text)
+def _clean(text: str) -> str:
+    return redact(_CONTROLS.sub("", text))
 
 
-def _executable(agent: str) -> str:
+def _trusted_executable(name: str, excluded: Path) -> str:
+    """Search only absolute PATH entries, outside the sessions folder, and resolve the target."""
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        directory = Path(entry)
+        if not entry or not directory.is_absolute():
+            continue
+        candidate = directory / name
+        if not (candidate.is_file() and os.access(candidate, os.X_OK)):
+            continue
+        target = candidate.resolve(strict=True)
+        if excluded == target or excluded in target.parents:
+            continue
+        return str(target)
+    raise AgentUnavailable(
+        f"agent CLI '{name}' is not installed or not on PATH; install and log in to it, "
+        "then start again"
+    )
+
+
+def _executable(agent: str, sessions_root: Path) -> str | None:
+    if agent == EDITOR:
+        return None
     if agent in ADAPTERS:
-        found = shutil.which(ADAPTERS[agent].executable)
-        if found is None:
-            raise AgentUnavailable(
-                f"agent CLI '{ADAPTERS[agent].executable}' is not installed or not on PATH; "
-                "install and log in to it, then start again"
-            )
-        return found
+        return _trusted_executable(ADAPTERS[agent].executable, sessions_root)
     candidate = Path(agent)
     if not candidate.is_absolute():
-        known = ", ".join(sorted(ADAPTERS))
+        known = ", ".join([*sorted(ADAPTERS), EDITOR])
         raise AgentUnavailable(f"unknown agent '{agent}': use one of {known} or an absolute path")
     if not (candidate.is_file() and os.access(candidate, os.X_OK)):
         raise AgentUnavailable(f"agent command '{agent}' is not an executable file")
-    return str(candidate)
+    return str(candidate.resolve(strict=True))
 
 
-def prepare_start(agent: str, *, record_thinking: bool) -> AgentStart:
+def _root(root: Path | None) -> Path:
+    return (root if root is not None else store.default_root()).absolute()
+
+
+def prepare_start(agent: str, *, record_thinking: bool, root: Path | None = None) -> AgentStart:
     """Resolve the agent before anything is built; refuse a missing CLI (REQ-001)."""
     return AgentStart(
         agent=agent,
-        executable=_executable(agent),
+        executable=_executable(agent, _root(root)),
         instruction_file=adapter_for(agent).instruction_file,
         instructions=INSTRUCTIONS,
         plan_template=plans.TEMPLATE,
@@ -106,8 +135,13 @@ def prepare_start(agent: str, *, record_thinking: bool) -> AgentStart:
     )
 
 
-def _root(root: Path | None) -> Path:
-    return (root if root is not None else store.default_root()).absolute()
+def _launchable(executable: str, sessions_root: Path) -> None:
+    target = Path(executable)
+    if not (target.is_absolute() and target.is_file() and os.access(target, os.X_OK)):
+        raise AgentUnavailable(f"agent executable '{executable}' is no longer available")
+    resolved = target.resolve(strict=True)
+    if resolved != target or sessions_root in resolved.parents:
+        raise AgentUnavailable(f"agent executable '{executable}' changed since the session started")
 
 
 def send_prompt(
@@ -121,16 +155,18 @@ def send_prompt(
     """Run one prompt through the session's agent in its workspace and record the evidence."""
     if not prompt.strip():
         raise SessionError("the prompt is empty")
-    context = agent_context(session, root=_root(root))
+    sessions_root = _root(root)
+    context = reserve_prompt(session, root=sessions_root)
     setup = context.setup
-    if not (Path(setup.executable).is_file() and os.access(setup.executable, os.X_OK)):
-        raise AgentUnavailable(f"agent executable '{setup.executable}' is no longer available")
+    if setup.executable is None:
+        raise SessionError("this agent session has no agent CLI to run")
     adapter = adapter_for(setup.agent)
     parser = adapter.parser()
-    argv = adapter.argv(setup.executable, prompt, continuing=context.prompts_sent > 0)
+    argv = adapter.argv(setup.executable, prompt, continuing=context.index > 1)
     started = time.monotonic()
     exit_code: int | None = None
     try:
+        _launchable(setup.executable, sessions_root)
         process = launcher(
             argv,
             cwd=context.workspace,
@@ -138,37 +174,41 @@ def send_prompt(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
         )
+        try:
+            if process.stdout is None:
+                raise SessionError("the agent process has no output stream")
+            for raw in process.stdout:
+                for line in parser.feed(raw.decode("utf-8", errors="replace")):
+                    on_output(_clean(line))
+            exit_code = process.wait()
+        except BaseException:
+            process.terminate()
+            process.wait()
+            raise
     except OSError as exc:
         raise AgentUnavailable(f"could not launch the agent: {exc.strerror}") from exc
-    try:
-        if process.stdout is None:
-            raise SessionError("the agent process has no output stream")
-        for raw in process.stdout:
-            for line in parser.feed(raw.decode("utf-8", errors="replace")):
-                on_output(_printable(line))
-        exit_code = process.wait()
-    except KeyboardInterrupt:
-        process.terminate()
-        process.wait()
-        raise
     finally:
-        duration = time.monotonic() - started
-    transcript = _printable(parser.transcript())
-    plan = context.plan
-    user_text = prompt + "\n" + (plan or "")
-    run = PromptRun(
-        prompt=redact(prompt),
-        plan=redact(plan) if plan is not None else None,
-        transcript=redact(transcript),
-        exit_code=exit_code,
-        duration_seconds=duration,
-        prompt_words=len(prompt.split()),
-        plan_words=plans.word_count(plan),
-        plan_digest=hashlib.sha256(plan.encode("utf-8")).hexdigest() if plan is not None else None,
-        user_line_hashes=line_hashes(prompt + "\n" + (plans.own_text(plan) if plan else "")),
-        integrity=prompt_integrity(user_text, transcript, setup),
-    )
-    return record_prompt(context.session, run)
+        plan = context.plan
+        user_text = prompt + "\n" + (plan or "")
+        run = PromptRun(
+            prompt=redact(prompt),
+            plan=redact(plan) if plan is not None else None,
+            transcript=_clean(parser.transcript()),
+            exit_code=exit_code,
+            duration_seconds=time.monotonic() - started,
+            prompt_words=len(prompt.split()),
+            plan_words=plans.word_count(plan),
+            plan_digest=hashlib.sha256(plan.encode("utf-8")).hexdigest() if plan else None,
+            plan_named_paths=tuple(
+                sorted(plans.named_paths(plan, set(context.workspace_files))) if plan else ()
+            ),
+            user_line_hashes=line_hashes(prompt + "\n" + (plans.own_text(plan) if plan else "")),
+            integrity=prompt_integrity(
+                user_text, parser.scanned(), setup, context.disclosed_test_ids
+            ),
+        )
+        receipt = record_prompt(context, run)
+    return receipt
 
 
 def review(session: Path | None = None, *, root: Path | None = None) -> DiffReview:

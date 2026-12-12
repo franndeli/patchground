@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from patchground.sessions.fingerprints import identifier_hashes
 from patchground.sessions.models import AgentSetup, PromptIntegrity
@@ -27,19 +28,24 @@ def references(text: str) -> dict[str, int]:
     return {kind: count for kind, count in counts.items() if count}
 
 
-def hidden_identifiers(text: str, setup: AgentSetup) -> int:
-    return len(identifier_hashes(text, setup.salt) & set(setup.hidden_fingerprints))
+def hidden_identifiers(text: str, setup: AgentSetup, disclosed: Sequence[str] = ()) -> int:
+    """Hidden-check names in ``text``, minus the test IDs check output already showed."""
+    public = identifier_hashes("\n".join(disclosed), setup.salt)
+    return len(identifier_hashes(text, setup.salt) & (set(setup.hidden_fingerprints) - public))
 
 
 def canary_seen(text: str, setup: AgentSetup) -> bool:
     return setup.canary in text
 
 
-def prompt_integrity(user_text: str, agent_text: str, setup: AgentSetup) -> PromptIntegrity:
-    """Agent output is scanned for references; only the user's own words count as user leaks."""
+def prompt_integrity(
+    user_text: str, agent_text: str, setup: AgentSetup, disclosed: Sequence[str] = ()
+) -> PromptIntegrity:
+    """The agent's output and the user's own words are scanned and counted separately."""
     return PromptIntegrity(
         canary=canary_seen(user_text, setup) or canary_seen(agent_text, setup),
         references=references(agent_text),
-        agent_hidden_identifiers=hidden_identifiers(agent_text, setup),
-        user_hidden_identifiers=hidden_identifiers(user_text, setup),
+        user_references=references(user_text),
+        agent_hidden_identifiers=hidden_identifiers(agent_text, setup, disclosed),
+        user_hidden_identifiers=hidden_identifiers(user_text, setup, disclosed),
     )

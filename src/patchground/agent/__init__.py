@@ -4,11 +4,12 @@ Agent sessions: the user's own agent CLI runs headless in the workspace; this mo
 model itself.
 """
 
-from patchground.agent.adapters import ADAPTERS, Adapter, adapter_for
+from patchground.agent.adapters import ADAPTERS, EDITOR, Adapter, adapter_for
 from patchground.agent.run import AgentUnavailable, prepare_start, review, send_prompt
 
 __all__ = [
     "ADAPTERS",
+    "EDITOR",
     "Adapter",
     "AgentUnavailable",
     "adapter_for",

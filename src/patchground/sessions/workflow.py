@@ -12,7 +12,13 @@ from patchground import sandbox as engine
 from patchground.packs.models import ConsentRequired, PackError, PreparedChallenge
 from patchground.sandbox import BuildResult, RunOutcome, RunResult, SandboxError, TestStatus
 from patchground.sessions import git, store
-from patchground.sessions.agentmode import materialize_hidden, scaffold, seal
+from patchground.sessions.agentmode import (
+    drop_private_plan,
+    materialize_hidden,
+    scaffold,
+    scratch_base,
+    seal,
+)
 from patchground.sessions.files import copy_tree, readonly, remove_partial, safe_path
 from patchground.sessions.history import capture
 from patchground.sessions.history_ignore import resolve as resolve_history_ignores
@@ -102,6 +108,11 @@ def _start_session(
         manifest = challenge.manifest
         if manifest.environment.services:
             raise SessionError("services are not supported by local sessions yet")
+        if agent is not None and manifest.ai_policy == "forbidden":
+            raise SessionError(
+                "this challenge's author forbids AI (ai_policy: forbidden); "
+                "start it without --agent"
+            )
         partial = store.allocate(_root(root), manifest.id)
         workspace = partial / "workspace"
         meta = partial / ".session"
@@ -121,9 +132,11 @@ def _start_session(
         (meta / "TICKET.md").chmod(0o600)
         store.write_json(meta / "manifest.json", manifest.model_dump(mode="json"))
         if prepared.pack is None:
-            git.initialize(workspace, source=challenge.root)
+            git.initialize(workspace, source=challenge.root, force=scaffold_files)
         else:
-            git.initialize(workspace, source=challenge.root, inputs=prepared.input_roots)
+            git.initialize(
+                workspace, source=challenge.root, inputs=prepared.input_roots, force=scaffold_files
+            )
         built = sandbox.build_image(
             challenge.root / manifest.environment.dockerfile, name=manifest.id
         )
@@ -229,8 +242,7 @@ def check_session(
                 # Canonicalize only the system temp parent (e.g. macOS /var),
                 # before creating our private directory; never resolve user trees.
                 with tempfile.TemporaryDirectory(
-                    prefix="patchground-check-",
-                    dir=Path(tempfile.gettempdir()).resolve(strict=True),
+                    prefix="patchground-check-", dir=scratch_base(path)
                 ) as temp:
                     editable = Path(temp) / "editable"
                     clean = Path(temp) / "check"
@@ -251,6 +263,7 @@ def check_session(
                     )
                     copy_tree(path / "workspace", editable)
                     copy_tree(editable, clean)
+                    drop_private_plan(record, editable)
                     materialize_hidden(meta, record, hidden, sealer=sandbox)
                     copy_tree(hidden, clean)
                     raw = sandbox.run_check(

@@ -23,7 +23,7 @@ verified, how you thought and how you worked.
 
 - **Bring your own AI.** `pgnd prompt` runs your agent CLI (Claude Code, Codex CLI, Gemini CLI,
   Cursor CLI or pi) headless with your own login. Patchground never calls a model and never asks for
-  an API key, so a subscription costs you nothing extra.
+  an API key; your agent's own plan or billing applies, so a subscription login needs no extra key.
 - **Hidden checks stay hidden.** In agent sessions they are sealed inside a container image, not
   anywhere in the session folder. Patchground leaves a canary where they used to be and scans the
   agent's output for probing. It is evidence for practice, not proctoring.
@@ -80,18 +80,25 @@ pgnd submit
   same conversation; Gemini CLI and Cursor CLI start fresh each time. `--agent /absolute/path/to/command`
   runs any other CLI with the prompt as its last argument. Only the pi adapter has been exercised end
   to end so far; the others follow each vendor's documented headless mode and are unverified.
-- **Editor extensions work too.** Use Copilot, Cursor or any extension in the same workspace.
-  Patchground cannot see those prompts, so prompt-based signals read "not observed"; sealing, checks
-  and the workspace scan still apply.
+- **Editor extensions work too.** `pgnd start <id> --agent editor` seals the checks without needing
+  a CLI; use Copilot, Cursor or any extension in the workspace. Patchground cannot see those prompts,
+  so prompt-based signals read "not observed"; sealing, checks and the workspace scan still apply.
+- **What Patchground refuses.** Agent sessions refuse challenges whose author set
+  `ai_policy: forbidden`, and challenges that ship agent configuration your CLI could execute
+  (`.claude`, `.mcp.json`, `.codex`, `.gemini`, `.cursor`, `.pi`, `.vscode`). The agent is told to run
+  visible tests with `pgnd run`, inside the container; what it runs on your machine is still up to
+  it and you, as in any editor.
 - **Thinking capture is opt-in.** With `--record-thinking`, each prompt, the plan at that moment and
   the agent's transcript (obvious credentials redacted) go to `.session/thinking/` in the session
   folder. Without it, only counts, hashes and timings are kept. Nothing is uploaded either way.
   Interactive `start` asks; `--json` never prompts and defaults to off.
 - **Sealed checks.** Start builds the challenge image, then commits the hidden checks into a
   `patchground-sealed:<session>` image and leaves `.session/hidden/SEALED.md` with a canary token.
-  Check and submit copy the checks out of that image into a private temporary folder for the run.
-  The checks are still in the installed catalog and in this public repository; reaching them means
-  leaving the workspace on purpose, and the report says when that was seen.
+  Check and submit copy the checks out of that image into a private temporary folder outside the
+  session for the run. This is not read isolation from your own user: the checks are still in the
+  installed catalog, the container image and this public repository. Reaching them means leaving the
+  workspace on purpose, and the report says when that was seen. Test IDs that `pgnd check` shows you
+  are never counted as probing.
 
 The submitted report has three parts:
 
@@ -99,9 +106,12 @@ The submitted report has three parts:
    plan and instruction files are excluded), test structure, time.
 2. **How you thought**: four criteria, each met, not met or not observed, with the reason:
    a plan of at least 30 own words before the first prompt; all four plan sections written; the plan
-   names the files the change really touched; at most 30% of the added code lines appear verbatim in
-   your plan or prompts (the agent, not you, wrote the code).
-3. **How you worked**: prompts, failed agent runs, plan revisions, checks and `pgnd diff` reviews
+   names the files the change really touched (from the plans captured at prompt time); at most 30% of
+   the added lines in code files appear verbatim in your plan or prompts (you directed rather than
+   dictated the code). The plan checks are structural; they do not judge whether your reasoning was
+   right.
+3. **How you worked**: prompts, failed agent runs, plan revisions, code changes made outside
+   `pgnd prompt`, checks and `pgnd diff` reviews
    after the last prompt, hints, time to the first prompt and agent time. An integrity section adds
    whether the canary was seen, references to sealed locations in the agent's transcripts and
    hidden-check names in its output, your prompts and the final workspace. Names can coincide; these

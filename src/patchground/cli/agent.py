@@ -51,8 +51,13 @@ def _receipt(console: Console, receipt: PromptReceipt) -> None:
                 style="yellow",
             )
         )
-    if integrity.user_hidden_identifiers:
-        console.print(Text("recorded: your prompt or plan named hidden checks", style="yellow"))
+    if integrity.user_hidden_identifiers or integrity.user_references:
+        console.print(
+            Text(
+                "recorded: your prompt or plan named hidden checks or sealed locations",
+                style="yellow",
+            )
+        )
     console.print(Text("Next: pgnd check, then pgnd diff to review the changes.", style="dim"))
 
 
@@ -79,6 +84,8 @@ def _unified(change: ReviewedFile) -> list[str]:
         change.kind != "deleted" and change.current is None
     ):
         return [f"Binary or large file {change.kind}: {change.path}"]
+    if change.kind == "modified" and change.original == change.current:
+        return [f"File mode changed: {change.path}"]
     return list(
         difflib.unified_diff(
             (change.original or "").splitlines(),

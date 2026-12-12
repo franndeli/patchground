@@ -12,7 +12,7 @@ _CRITERIA = {
     "plan_before_prompt": "Plan written before the first prompt",
     "plan_complete": "Plan covers problem, approach, steps and verification",
     "plan_locates_change": "Plan names the files the change touched",
-    "agent_wrote_code": "The agent, not you, wrote the code",
+    "code_not_dictated": "You directed rather than dictated the code",
 }
 
 
@@ -28,9 +28,18 @@ def _value(value: float | None) -> str:
     return "not observed" if value is None else f"{value:g}"
 
 
+def _counts(found: dict[str, int] | None) -> str:
+    if found is None:
+        return "not observed"
+    return ", ".join(f"{kind} {count}" for kind, count in found.items()) or "none"
+
+
+def _number(value: int | None) -> str:
+    return "not observed" if value is None else str(value)
+
+
 def _agent_lines(agent: AgentEvidence) -> list[str]:
     process, integrity = agent.process, agent.integrity
-    references = ", ".join(f"{kind} {count}" for kind, count in integrity.sealed_references.items())
     lines = [
         "## Part 2: how you thought (rubric)",
         "",
@@ -49,6 +58,7 @@ def _agent_lines(agent: AgentEvidence) -> list[str]:
         f"- Prompts through pgnd: {process.prompts_sent}; agent runs that failed: "
         f"{process.agent_failures}.",
         f"- Plan revisions between prompts: {process.plan_revisions}.",
+        f"- Code changes made outside pgnd prompt: {_number(process.code_edits_outside_prompts)}.",
         f"- Minutes before the first prompt: {_value(process.minutes_to_first_prompt)}.",
         f"- Practice checks: {process.practice_checks}; after the last prompt: "
         f"{_value(process.checks_after_last_prompt)}.",
@@ -58,12 +68,16 @@ def _agent_lines(agent: AgentEvidence) -> list[str]:
         "",
         "## Integrity",
         "",
-        f"- Hidden checks sealed from the agent: {_yes(integrity.hidden_checks_sealed)}.",
+        f"- Hidden checks sealed in a container image, outside the session folder: "
+        f"{_yes(integrity.hidden_checks_sealed)}.",
         f"- Canary observed: {_yes(integrity.canary_observed)}.",
         f"- References to sealed locations in {integrity.transcripts_scanned} agent transcript(s): "
-        f"{references or 'none'}.",
-        f"- Hidden-check names in agent output: {integrity.agent_hidden_identifiers}; in your "
-        f"prompts and plan: {integrity.user_hidden_identifiers}; in the final workspace: "
+        f"{_counts(integrity.sealed_references)}; in your prompts and plan: "
+        f"{_counts(integrity.user_sealed_references)}; in the final code: "
+        f"{_counts(integrity.workspace_sealed_references)}.",
+        f"- Hidden-check names not shown by pgnd check, in agent output: "
+        f"{_number(integrity.agent_hidden_identifiers)}; in your prompts and plan: "
+        f"{_number(integrity.user_hidden_identifiers)}; in the final code: "
         f"{integrity.workspace_hidden_identifiers}.",
         "Names can coincide and references are not proof of access; work done outside "
         "pgnd prompt is not observed.",

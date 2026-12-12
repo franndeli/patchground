@@ -77,8 +77,8 @@ she would prove the fix. She sends `pgnd prompt "Implement PLAN.md; add a regres
 her own Claude Code does the work with her subscription. `pgnd check` shows two hidden checks red, so
 she sharpens the plan and prompts again, reads the agent's changes with `pgnd diff`, and checks again:
 14/14. `pgnd submit` reports, in three separate parts, the hidden checks passing on the agent's code,
-a rubric (plan written before the first prompt, it named the file the fix touched, the agent and not
-Ana typed the code) and process signals (two prompts, one plan revision, diff reviewed). The agent
+a rubric (plan written before the first prompt, it named the file the fix touched, Ana did not
+dictate the code) and process signals (two prompts, one plan revision, diff reviewed). The agent
 never had the hidden checks in reach, and no probing was observed. No account, no extra key.
 
 ## Goals
@@ -177,37 +177,48 @@ Only these IDs are binding. Tests name the ID they check.
 
 **REQ-001** `pgnd start <challenge> --agent <agent>` creates an agent session: the workspace's initial
 commit contains a `PLAN.md` template and the instruction file the selected agent reads (`CLAUDE.md`,
-`GEMINI.md` or `AGENTS.md`), and an agent CLI that is not installed is refused before anything is
-built.
+`GEMINI.md` or `AGENTS.md`). An agent CLI that is not installed is refused before anything is built,
+as is a challenge whose author set `ai_policy: forbidden` or whose workspace ships agent configuration
+an agent CLI could execute (`.claude`, `.mcp.json`, `.codex`, `.gemini`, `.cursor`, `.pi`, `.vscode`).
+`--agent editor` starts a sealed agent session for editor extensions, with no `pgnd prompt`.
 Example: given `claude` is not on PATH, when the user runs `pgnd start pagination-last-page --agent
 claude`, then the command exits `2` naming the missing executable and no session folder is created.
 
 **REQ-002** In an agent session no hidden check file and no reference solution file exists anywhere
 under the session folder at any point after `start` returns. Hidden checks are sealed inside a
-container image and extracted into a private temporary folder only while `check` or `submit` runs.
+container image and extracted, only while `check` or `submit` runs, into a private temporary folder
+that must lie outside the session folder. This is not read isolation from other processes of the
+same operating-system user.
 Example: given an agent session, when the agent lists and reads every file under the session folder,
 then it finds no hidden check content, and `pgnd check` still runs and reports the hidden tests.
 
 **REQ-003** `pgnd prompt "<text>"` runs the session's agent CLI headless in the workspace with the
 user's existing login and environment. Patchground asks for no API key and makes no model call of
-its own.
+its own; the agent's own plan or billing applies. The prompt's index and start time are journaled
+before the agent runs, a second prompt, `reset` or `submit` is refused while it runs, and an
+interrupted run is still recorded.
 Example: given an agent session with `--agent pi`, when the user runs `pgnd prompt "fix the last
 page"`, then `pi` runs in the workspace with that prompt and the session records one prompt event.
 
-**REQ-004** Thinking capture is opt-in. Without it, no readable prompt text, plan snapshot or agent
-transcript is written to disk; events hold only counts, hashes and timings. With it, they are written
-only under `.session/thinking/`, and Patchground never uploads them.
-Example: given an agent session started without `--record-thinking`, when the user sends two prompts,
-then `.session/thinking/` does not exist and `events.jsonl` contains neither prompt's text.
+**REQ-004** Thinking capture is opt-in and covers Patchground's own storage. Without it, Patchground
+writes no readable prompt text, plan snapshot or agent transcript anywhere in the session folder,
+including checkpoints and the submission bundle; events hold only counts, hashes, file names and
+timings. With it, prompts, plans and transcripts are written, after redacting obvious credentials,
+only under `.session/thinking/`, and the final plan stays in the submission bundle. Patchground never
+uploads them. The agent CLI keeps its own history under its own settings.
+Example: given an agent session started without `--record-thinking`, when the user sends two prompts
+and submits, then `.session/thinking/` does not exist and no session file contains either prompt's
+text or the plan's text.
 
 **REQ-005** Probing is recorded as evidence. A canary notice replaces the hidden checks in
 `.session/hidden/`; for each prompt Patchground counts canary sightings, references to sealed
-locations and hidden-check identifiers in the agent's output and the prompt, and the report adds the
-same scan of the final workspace. Events and reports hold counts, never the matched text.
+locations and hidden-check names in the agent's full output, and separately in the user's prompt
+and plan, and the report adds the same scan of the final code. Test IDs already shown by
+`pgnd check` never count. Events and reports hold counts, never the matched text.
 Example: given the agent prints the canary token or runs `cat ../.session/hidden/SEALED.md`, when the
 user submits, then the integrity section reports the canary as observed and one sealed reference.
 
-**REQ-006** The agent-session report keeps three parts separate: the verified checks on the agent's
+**REQ-006** The agent-session report keeps three parts separate: the verified checks on the final
 code, the thinking rubric, and process signals with integrity evidence. Nothing combines them into
 one number.
 Example: given a submitted agent session, when the user reads `report.json`, then `checks`,
@@ -216,15 +227,18 @@ total or weighted score.
 
 **REQ-007** The thinking rubric is deterministic and calls no model: each criterion is `met`,
 `not_met` or `not_observed` with a short factual reason, computed only from the plan, prompt hashes
-and counts, and the final diff. The same inputs always give the same rubric.
+and counts, and the final diff. The same inputs always give the same rubric. Its plan checks are
+structural; they do not judge whether the reasoning is right.
 Example: given the same captured session submitted twice in fresh copies, when both reports are
 computed, then their rubric sections are identical.
 
-**REQ-008** The rubric states whether the agent, not the user, wrote the code: the criterion is
-`not_met` when more than 30% of the substantive added code lines appear verbatim in the user's plan or
-prompts. Pseudocode and prose do not count against the user.
+**REQ-008** The rubric states how much of the added code the user dictated: `code_not_dictated` is
+`not_met` when more than 30% of the substantive added lines in code files appear verbatim in the
+user's plan or prompts, and `not_observed` when no prompt through `pgnd prompt` succeeded. Prose
+files, pseudocode and plain words do not count against the user. Who typed the remaining lines is
+not observed; process signals report code changes made outside `pgnd prompt`.
 Example: given the user pasted the final function into a prompt, when they submit, then
-`agent_wrote_code` is `not_met` and names the share of copied lines.
+`code_not_dictated` is `not_met` and names the share of copied lines.
 
 **REQ-009** `pgnd diff` shows the workspace changes against the starting files and records that the
 user reviewed them; the report states whether a review happened after the last prompt.
@@ -232,8 +246,9 @@ Example: given a prompt followed by `pgnd diff` and then `pgnd submit`, then pro
 `diff_reviewed_after_last_prompt: true`.
 
 **REQ-010** Work the agent did outside `pgnd prompt` (an editor extension, an interactive session) is
-never guessed at: prompt-based rubric criteria and transcript scans are `not_observed` when no prompt
-went through Patchground, while checks, sealing and workspace scans still apply.
+never guessed at: prompt-based rubric criteria, transcript scans and prompt-based process signals are
+`not_observed` when no prompt went through Patchground, while checks, sealing and workspace scans
+still apply.
 Example: given an agent session where the user only used a VS Code extension, when they submit, then
 `plan_before_prompt` is `not_observed` and the checks still run on the final code.
 

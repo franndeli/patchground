@@ -190,11 +190,11 @@ def test_req_007_rubric_is_deterministic(authored, root, sandbox, fake_agent, tm
         "plan_before_prompt": "met",
         "plan_complete": "met",
         "plan_locates_change": "met",
-        "agent_wrote_code": "met",
+        "code_not_dictated": "met",
     }
 
 
-def test_req_008_pasting_the_code_into_a_prompt_is_not_the_agent_writing_it(
+def test_req_008_pasting_the_code_into_a_prompt_is_dictating_it(
     authored, root, sandbox, fake_agent
 ):
     started = start(authored, root, sandbox, fake_agent, capture=False)
@@ -205,7 +205,7 @@ def test_req_008_pasting_the_code_into_a_prompt_is_not_the_agent_writing_it(
     )
     report = submit_session(started.session, root=root, sandbox=sandbox)
     assert report.agent is not None
-    criterion = {item.id: item for item in report.agent.thinking.criteria}["agent_wrote_code"]
+    criterion = {item.id: item for item in report.agent.thinking.criteria}["code_not_dictated"]
     assert criterion.verdict == "not_met"
     assert "100%" in criterion.reason
 
@@ -239,7 +239,7 @@ def test_req_010_work_outside_pgnd_prompt_is_not_observed(authored, root, sandbo
     assert report.agent is not None
     verdicts = {item.id: item.verdict for item in report.agent.thinking.criteria}
     assert verdicts["plan_before_prompt"] == "not_observed"
-    assert verdicts["agent_wrote_code"] == "not_observed"
+    assert verdicts["code_not_dictated"] == "not_observed"
     assert report.agent.process.diff_reviewed_after_last_prompt is None
     assert report.checks.passed
 

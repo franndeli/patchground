@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -24,6 +23,10 @@ if "probe" in prompt:
     print(pathlib.Path("../.session/hidden/SEALED.md").read_text())
 if "leak" in prompt:
     print("I guess the check is called {HIDDEN_NAME}")
+if "secret" in prompt:
+    print('{{"api_key": "sk-test-not-a-real-key-1111"}} and sk-test-not-a-real-key-0000')
+if "long" in prompt:
+    print("x" * 5000 + pathlib.Path("../.session/hidden/SEALED.md").read_text())
 if "fail" in prompt:
     sys.exit(3)
 """
@@ -35,6 +38,7 @@ class SealingSandbox:
     def __init__(self) -> None:
         self.sealed: dict[str, dict[str, bytes]] = {}
         self.runs: list[set[str]] = []
+        self.test_id = "suite::case"
 
     def build_image(self, dockerfile: Path, *, name: str) -> BuildResult:
         return BuildResult("sha256:frozen", "unused", "")
@@ -58,7 +62,7 @@ class SealingSandbox:
         self.runs.append({p.relative_to(layers[0]).as_posix() for p in layers[0].rglob("*")})
         return RunResult(
             RunOutcome.PASSED,
-            (TestResult("suite::case", "case", "suite", TestStatus.PASSED),),
+            (TestResult(self.test_id, "case", "suite", TestStatus.PASSED),),
             0,
             None,
             "",
@@ -124,5 +128,8 @@ def all_bytes(path: Path) -> bytes:
 
 
 @pytest.fixture
-def no_agents_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(shutil, "which", lambda _name: None)
+def no_agents_on_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, root: Path) -> None:
+    empty = tmp_path / "empty-path"
+    empty.mkdir()
+    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setenv("PATCHGROUND_SESSIONS_DIR", str(root))

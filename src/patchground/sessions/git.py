@@ -16,7 +16,11 @@ def resolve_executable(*inputs: Path) -> str:
 
 
 def initialize(
-    workspace: Path, *, source: Path | None = None, inputs: tuple[Path, ...] = ()
+    workspace: Path,
+    *,
+    source: Path | None = None,
+    inputs: tuple[Path, ...] = (),
+    force: tuple[str, ...] = (),
 ) -> None:
     if (workspace / ".git").exists():
         raise SessionError("refusing to reuse an existing repository")
@@ -55,6 +59,7 @@ def initialize(
         for args in (
             ["init", "--template=", "--initial-branch=main"],
             ["add", "--all", "--", "."],
+            *([["add", "--force", "--", *force]] if force else []),
             ["commit", "--allow-empty", "-m", "Initial challenge workspace"],
         ):
             try:

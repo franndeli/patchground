@@ -21,10 +21,13 @@ class Model(BaseModel):
 
 
 class AgentStart(Model):
-    """What the agent module asks sessions to scaffold for an agent session."""
+    """What the agent module asks sessions to scaffold for an agent session.
+
+    ``executable`` is None for the editor-only agent, which never runs through ``pgnd prompt``.
+    """
 
     agent: str = Field(min_length=1)
-    executable: str = Field(min_length=1)
+    executable: str | None
     instruction_file: Literal["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
     instructions: str
     plan_template: str
@@ -33,7 +36,7 @@ class AgentStart(Model):
 
 class AgentSetup(Model):
     agent: str = Field(min_length=1)
-    executable: str = Field(min_length=1)
+    executable: str | None
     record_thinking: bool
     scaffold: tuple[str, ...]
     sealed_image_id: str = Field(min_length=1)
@@ -148,16 +151,22 @@ class SessionStatus(Model):
 
 
 class AgentContext(Model):
+    """A reserved prompt: its index and start are journaled before the agent runs."""
+
     session: Path
     workspace: Path
     setup: AgentSetup
-    prompts_sent: int = Field(ge=0)
+    index: int = Field(ge=1)
+    started_at: AwareDatetime
     plan: str | None
+    workspace_files: tuple[str, ...]
+    disclosed_test_ids: tuple[str, ...]
 
 
 class PromptIntegrity(Model):
     canary: bool
     references: dict[str, int]
+    user_references: dict[str, int]
     agent_hidden_identifiers: int = Field(ge=0)
     user_hidden_identifiers: int = Field(ge=0)
 
@@ -173,6 +182,7 @@ class PromptRun(Model):
     prompt_words: int = Field(ge=0)
     plan_words: int = Field(ge=0)
     plan_digest: str | None
+    plan_named_paths: tuple[str, ...]
     user_line_hashes: tuple[str, ...]
     integrity: PromptIntegrity
 

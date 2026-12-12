@@ -24,10 +24,12 @@ imports an AI SDK. Requirements: REQ-001, REQ-003 to REQ-005 and REQ-010 in `pat
   exercised end to end.
 - **Start preparation** (`prepare_start`): resolve the executable before anything is built and hand
   `sessions` the instruction text and `PLAN.md` template as an `AgentStart`.
-- **Prompt runs** (`send_prompt`): read the plan, run the agent outside the session lock, stream
-  printable output to the caller, then compute word counts, the plan digest, hashes of the user's
-  substantive lines and the integrity counts, redact obvious credentials, and pass one `PromptRun`
-  to `sessions.record_prompt`. An interrupted run is not recorded.
+- **Prompt runs** (`send_prompt`): `sessions.reserve_prompt` journals the index, process and a
+  workspace digest under the lock; the agent then runs outside the lock (so it can call `pgnd run`),
+  its output is redacted before it is shown, and word counts, the plan digest, the files the plan
+  names, hashes of the user's substantive lines and integrity counts over the full, unclipped output
+  go to `sessions.record_prompt`, also when the run fails or is interrupted. Named CLIs resolve only
+  from absolute PATH entries outside the sessions folder; `editor` sessions have no executable.
 - **Plan parsing** (`plan.py`) and **integrity scans** (`scan.py`): pure functions shared with
   `report`. References to sealed locations are counted only in agent output; hidden-check names are
   counted separately in agent output and in the user's own prompt and plan.

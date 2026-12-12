@@ -13,14 +13,14 @@ from patchground.sessions.fingerprints import hidden_fingerprints, identifier_ha
 
 def test_template_has_no_own_words():
     assert plan.word_count(plan.TEMPLATE) == 0
-    assert plan.section_words(plan.TEMPLATE) == dict.fromkeys(plan.SECTIONS, 0)
+    assert plan.section_words(plan.TEMPLATE) == dict.fromkeys(plan.SECTIONS, (0, 0))
 
 
 def test_section_words_and_named_paths():
     text = plan.TEMPLATE.replace(
         "## Approach\n", "## Approach\nThe bug lives in pagination.py near the division.\n"
     )
-    assert plan.section_words(text)["Approach"] == 8
+    assert plan.section_words(text)["Approach"] == (8, 7)
     candidates = {"src/catalog/pagination.py", "tests/test_pagination.py"}
     assert plan.named_paths(text, candidates) == {"src/catalog/pagination.py"}
 
