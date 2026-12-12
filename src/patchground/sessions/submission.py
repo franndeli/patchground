@@ -21,6 +21,7 @@ from pydantic import AwareDatetime, Field, ValidationError
 from patchground import sandbox as engine
 from patchground.sandbox import SandboxError
 from patchground.sessions import store
+from patchground.sessions.agentmode import materialize_hidden
 from patchground.sessions.files import copy_tree, open_directory, open_entry
 from patchground.sessions.models import CheckResult, Event, Model, SessionError, SessionRecord, now
 from patchground.sessions.workflow import Sandbox, _root, _sanitized
@@ -172,7 +173,7 @@ def _reconcile(meta: Path, receipt: Receipt) -> None:
 
 @contextmanager
 def prepare_submission(
-    session: Path | None = None, *, root: Path | None = None
+    session: Path | None = None, *, root: Path | None = None, sandbox: Sandbox = engine
 ) -> Iterator[SubmissionSnapshot]:
     requested_at = now()
     try:
@@ -203,10 +204,11 @@ def prepare_submission(
                 for name, source in (
                     ("original", meta / "original"),
                     ("final", path / "workspace"),
-                    ("hidden", meta / "hidden"),
                 ):
                     (captured / name).mkdir(mode=0o700)
                     copy_tree(source, captured / name)
+                (captured / "hidden").mkdir(mode=0o700)
+                materialize_hidden(meta, record, captured / "hidden", sealer=sandbox)
                 yield SubmissionSnapshot(
                     path,
                     captured / "original",

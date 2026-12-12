@@ -5,6 +5,73 @@ from __future__ import annotations
 import html
 
 from patchground.report.models import VerifiedReport
+from patchground.report.thinking import AgentEvidence
+
+_VERDICTS = {"met": "met", "not_met": "not met", "not_observed": "not observed"}
+_CRITERIA = {
+    "plan_before_prompt": "Plan written before the first prompt",
+    "plan_complete": "Plan covers problem, approach, steps and verification",
+    "plan_locates_change": "Plan names the files the change touched",
+    "agent_wrote_code": "The agent, not you, wrote the code",
+}
+
+
+def _yes(value: bool | None) -> str:
+    return "not observed" if value is None else "yes" if value else "no"
+
+
+def _sentence(text: str) -> str:
+    return f"{text[:1].upper()}{text[1:]}."
+
+
+def _value(value: float | None) -> str:
+    return "not observed" if value is None else f"{value:g}"
+
+
+def _agent_lines(agent: AgentEvidence) -> list[str]:
+    process, integrity = agent.process, agent.integrity
+    references = ", ".join(f"{kind} {count}" for kind, count in integrity.sealed_references.items())
+    lines = [
+        "## Part 2: how you thought (rubric)",
+        "",
+        "A fixed rubric computed from your plan, prompt hashes and the final diff.",
+        "No model scored it.",
+        "",
+    ]
+    lines.extend(
+        f"- {_CRITERIA[item.id]}: {_VERDICTS[item.verdict]}. {_sentence(item.reason)}"
+        for item in agent.thinking.criteria
+    )
+    lines += [
+        "",
+        "## Part 3: how you worked (process signals)",
+        "",
+        f"- Prompts through pgnd: {process.prompts_sent}; agent runs that failed: "
+        f"{process.agent_failures}.",
+        f"- Plan revisions between prompts: {process.plan_revisions}.",
+        f"- Minutes before the first prompt: {_value(process.minutes_to_first_prompt)}.",
+        f"- Practice checks: {process.practice_checks}; after the last prompt: "
+        f"{_value(process.checks_after_last_prompt)}.",
+        f"- Diff reviewed with pgnd diff after the last prompt: "
+        f"{_yes(process.diff_reviewed_after_last_prompt)} ({process.diff_reviews} review(s)).",
+        f"- Agent time: {process.agent_seconds}s.",
+        "",
+        "## Integrity",
+        "",
+        f"- Hidden checks sealed from the agent: {_yes(integrity.hidden_checks_sealed)}.",
+        f"- Canary observed: {_yes(integrity.canary_observed)}.",
+        f"- References to sealed locations in {integrity.transcripts_scanned} agent transcript(s): "
+        f"{references or 'none'}.",
+        f"- Hidden-check names in agent output: {integrity.agent_hidden_identifiers}; in your "
+        f"prompts and plan: {integrity.user_hidden_identifiers}; in the final workspace: "
+        f"{integrity.workspace_hidden_identifiers}.",
+        "Names can coincide and references are not proof of access; work done outside "
+        "pgnd prompt is not observed.",
+        "Thinking capture: "
+        + ("on, stored only in this session folder." if agent.thinking_recorded else "off."),
+        "",
+    ]
+    return lines
 
 
 def _printable(value: str) -> str:
@@ -29,6 +96,17 @@ def render_markdown(report: VerifiedReport, *, terminal: bool = False) -> str:
         f"Challenge version: {_text(report.challenge_version)}",
         f"Submitted: {report.submitted_at.isoformat()}",
         "",
+        *(
+            [
+                f"Agent session ({_text(report.agent.agent)}): "
+                "three separate parts, never combined.",
+                "",
+                "## Part 1: verified checks on the agent's code",
+                "",
+            ]
+            if report.agent
+            else []
+        ),
         "## Checks",
         "",
         f"Outcome: {checks.outcome.value}; passing: {checks.passed}.",
@@ -86,6 +164,7 @@ def render_markdown(report: VerifiedReport, *, terminal: bool = False) -> str:
         f"Practice checks: {effort.practice_checks}; hints revealed: {effort.hints_revealed}.",
         "Submission and regression verification runs are separate from practice-check counts.",
         "",
+        *(_agent_lines(report.agent) if report.agent else []),
         "No overall score. This report is local evidence, not tamper-proof attestation.",
         "",
     ]

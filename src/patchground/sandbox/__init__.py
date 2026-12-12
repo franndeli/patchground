@@ -16,6 +16,7 @@ from patchground.sandbox.run import (
     run_check,
     run_command,
 )
+from patchground.sandbox.sealed import seal_layer, unseal_layer
 
 __all__ = [
     "BuildFailed",
@@ -36,4 +37,6 @@ __all__ = [
     "probe_engine",
     "run_check",
     "run_command",
+    "seal_layer",
+    "unseal_layer",
 ]

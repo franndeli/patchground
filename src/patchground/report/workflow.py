@@ -11,6 +11,7 @@ from patchground.report.analysis import diff_evidence, structural_evidence
 from patchground.report.models import CheckEvidence, EffortEvidence, VerifiedReport
 from patchground.report.regression import evaluate_regression
 from patchground.report.render import render_markdown
+from patchground.report.thinking import agent_evidence
 from patchground.sandbox import SandboxError
 from patchground.sessions import (
     SessionError,
@@ -33,7 +34,7 @@ def submit_session(
     session: Path | None = None, *, root: Path | None = None, sandbox: Sandbox = engine
 ) -> VerifiedReport:
     try:
-        with prepare_submission(session, root=root) as snapshot:
+        with prepare_submission(session, root=root, sandbox=sandbox) as snapshot:
             if snapshot.saved_report is not None:
                 return _saved(snapshot.saved_report)
             checked = check_submission(snapshot, sandbox=sandbox)
@@ -44,6 +45,8 @@ def submit_session(
                 snapshot.manifest.environment.test_command,
                 sandbox=sandbox,
             )
+            setup = snapshot.record.agent
+            ignored = frozenset(setup.scaffold) if setup else frozenset()
             report = VerifiedReport(
                 challenge_id=snapshot.record.challenge_id,
                 challenge_version=snapshot.record.challenge_version,
@@ -52,10 +55,16 @@ def submit_session(
                 checks=CheckEvidence.from_result(checked),
                 regression=regression,
                 diff=diff_evidence(
-                    snapshot.original, snapshot.final, tuple(snapshot.manifest.expected_paths)
+                    snapshot.original,
+                    snapshot.final,
+                    tuple(snapshot.manifest.expected_paths),
+                    ignored=ignored,
                 ),
                 test_structure=structural_evidence(
-                    snapshot.original, snapshot.final, snapshot.manifest.environment.test_command
+                    snapshot.original,
+                    snapshot.final,
+                    snapshot.manifest.environment.test_command,
+                    ignored=ignored,
                 ),
                 effort=EffortEvidence(
                     timer_enabled=snapshot.record.timer,
@@ -68,6 +77,15 @@ def submit_session(
                     practice_checks=sum(event.type == "check_run" for event in snapshot.events),
                     hints_revealed=sum(event.type == "hint_revealed" for event in snapshot.events),
                 ),
+                agent=agent_evidence(
+                    setup,
+                    snapshot.events,
+                    snapshot.original,
+                    snapshot.final,
+                    snapshot.record.started_at,
+                )
+                if setup
+                else None,
             )
             commit_submission(
                 snapshot, report.model_dump(mode="json"), render_markdown(report), checked

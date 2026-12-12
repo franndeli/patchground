@@ -12,10 +12,12 @@ from patchground import sandbox as engine
 from patchground.packs.models import ConsentRequired, PackError, PreparedChallenge
 from patchground.sandbox import BuildResult, RunOutcome, RunResult, SandboxError, TestStatus
 from patchground.sessions import git, store
+from patchground.sessions.agentmode import materialize_hidden, scaffold, seal
 from patchground.sessions.files import copy_tree, readonly, remove_partial, safe_path
 from patchground.sessions.history import capture
 from patchground.sessions.history_ignore import resolve as resolve_history_ignores
 from patchground.sessions.models import (
+    AgentStart,
     CheckResult,
     CheckTest,
     Event,
@@ -35,6 +37,10 @@ class Sandbox(Protocol):
 
     def run_check(self, image_id: str, layers: Sequence[Path], command: str) -> RunResult: ...
 
+    def seal_layer(self, image_id: str, layer: Path, *, tag: str) -> str: ...
+
+    def unseal_layer(self, sealed_image_id: str, destination: Path) -> None: ...
+
 
 def _root(root: Path | None) -> Path:
     return (root if root is not None else store.default_root()).absolute()
@@ -50,6 +56,7 @@ def start_session(
     yes: bool = False,
     expected_identity: str | None = None,
     pack_root: Path | None = None,
+    agent: AgentStart | None = None,
 ) -> StartedSession:
     """Resolve and authorize a source before any build or session mutation."""
     from patchground.packs.registry import prepare_execution
@@ -65,6 +72,7 @@ def start_session(
                 history=history,
                 sandbox=sandbox,
                 prepared=prepared,
+                agent=agent,
             )
     except ConsentRequired:
         raise
@@ -80,6 +88,7 @@ def _start_session(
     history: bool = True,
     sandbox: Sandbox = engine,
     prepared: PreparedChallenge,
+    agent: AgentStart | None = None,
 ) -> StartedSession:
     """Freeze an authorized source into an independent session."""
     partial: Path | None = None
@@ -101,9 +110,11 @@ def _start_session(
         copy_tree(challenge.root / "workspace", workspace)
         if manifest.checks.visible is not None:
             copy_tree(challenge.root / manifest.checks.visible, workspace)
+        scaffold_files = scaffold(workspace, agent) if agent is not None else ()
         copy_tree(workspace, meta / "original")
         readonly(meta / "original")
-        copy_tree(challenge.root / manifest.checks.hidden, meta / "hidden")
+        if agent is None:
+            copy_tree(challenge.root / manifest.checks.hidden, meta / "hidden")
         safe_path(challenge.root / "TICKET.md", directory=False)
         ticket = (challenge.root / "TICKET.md").read_text(encoding="utf-8")
         (meta / "TICKET.md").write_text(ticket, encoding="utf-8")
@@ -116,6 +127,19 @@ def _start_session(
         built = sandbox.build_image(
             challenge.root / manifest.environment.dockerfile, name=manifest.id
         )
+        setup = (
+            seal(
+                meta,
+                challenge.root / manifest.checks.hidden,
+                start=agent,
+                scaffold_files=scaffold_files,
+                image_id=built.image_id,
+                ticket=ticket,
+                sealer=sandbox,
+            )
+            if agent is not None
+            else None
+        )
         record = SessionRecord(
             challenge_id=manifest.id,
             challenge_version=manifest.version,
@@ -126,6 +150,7 @@ def _start_session(
             started_at=now(),
             timer=timer,
             history_enabled=history,
+            agent=setup,
         )
         store.write_json(meta / "session.json", record.model_dump(mode="json"))
         event = Event(
@@ -154,6 +179,8 @@ def _start_session(
             ticket=ticket,
             pack=prepared.pack,
             history=checkpoint,
+            agent=setup.agent if setup else None,
+            record_thinking=setup.record_thinking if setup else False,
         )
     except BaseException as exc:
         if partial is not None:
@@ -207,8 +234,10 @@ def check_session(
                 ) as temp:
                     editable = Path(temp) / "editable"
                     clean = Path(temp) / "check"
+                    hidden = Path(temp) / "hidden"
                     editable.mkdir()
                     clean.mkdir()
+                    hidden.mkdir()
                     rules = (
                         resolve_history_ignores(
                             path / "workspace",
@@ -222,7 +251,8 @@ def check_session(
                     )
                     copy_tree(path / "workspace", editable)
                     copy_tree(editable, clean)
-                    copy_tree(meta / "hidden", clean)
+                    materialize_hidden(meta, record, hidden, sealer=sandbox)
+                    copy_tree(hidden, clean)
                     raw = sandbox.run_check(
                         record.image_id, [clean], manifest.environment.test_command
                     )

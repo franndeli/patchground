@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.text import Text
 from typer.core import TyperCommand
 
+from patchground.agent import prepare_start
 from patchground.cli.consent import emit_required, with_consent
 from patchground.cli.render import (
     EXIT_ERROR,
@@ -66,9 +67,12 @@ def _human(console: Console, result: Result) -> None:
         console.print(Text(result.ticket))
         console.print(Text("Next steps:", style="bold"))
         console.print(Text(f"  cd {result.workspace}"))
-        console.print(Text("  pgnd check     run the checks, including hidden ones"))
-        console.print(Text("  pgnd hint      reveal the next authored hint"))
-        console.print(Text("  pgnd submit    finish with a verified-outcomes report"))
+        if result.agent is not None:
+            _agent_next_steps(console, result)
+        else:
+            console.print(Text("  pgnd check     run the checks, including hidden ones"))
+            console.print(Text("  pgnd hint      reveal the next authored hint"))
+            console.print(Text("  pgnd submit    finish with a verified-outcomes report"))
         console.print(Text("Outside the workspace, add --session " + str(result.session) + "."))
     elif isinstance(result, ResetResult):
         console.print(Text(f"reset {result.challenge_id}; timer and history preserved"))
@@ -100,6 +104,31 @@ def _human(console: Console, result: Result) -> None:
             )
         if result.history is not None:
             _history(console, result.history)
+
+
+def _agent_next_steps(console: Console, result: StartedSession) -> None:
+    console.print(Text("  write PLAN.md   your problem, approach, steps and verification"))
+    console.print(Text('  pgnd prompt "…" your agent builds it, with your own login'))
+    console.print(Text("  pgnd check      hidden checks on the agent's code"))
+    console.print(Text("  pgnd diff       review what the agent changed"))
+    console.print(Text("  pgnd submit     verified checks, thinking rubric, process signals"))
+    console.print(
+        Text(
+            f"Agent session with {result.agent}. The ticket is not in the workspace: tell your "
+            "agent what matters through PLAN.md and your prompts. Hidden checks are sealed in a "
+            "container image, away from the agent.",
+            style="dim",
+        )
+    )
+    console.print(
+        Text(
+            "Thinking capture is on: prompts, plan snapshots and agent transcripts stay in this "
+            "session folder and are never uploaded."
+            if result.record_thinking
+            else "Thinking capture is off: only counts, hashes and timings are kept.",
+            style="dim",
+        )
+    )
 
 
 def _history(console: Console, history: SnapshotStatus) -> None:
@@ -144,20 +173,53 @@ def start(
     no_history: Annotated[
         bool, typer.Option("--no-history", help="Disable checkpoint history.")
     ] = False,
+    agent: Annotated[
+        str | None,
+        typer.Option(
+            "--agent",
+            help="Start an agent session with your own agent CLI: claude, codex, gemini, "
+            "cursor, pi, or an absolute path to a command.",
+        ),
+    ] = None,
+    record_thinking: Annotated[
+        bool | None,
+        typer.Option(
+            "--record-thinking/--no-record-thinking",
+            help="Keep readable prompts, plan snapshots and agent transcripts in the local "
+            "session folder. Off unless you opt in; never uploaded.",
+        ),
+    ] = None,
     json_mode: JsonOption = False,
 ) -> None:
     """Start a challenge: a built-in ID, a local folder or an approved installed pack ID."""
+    capture = bool(record_thinking)
+    if agent is not None and record_thinking is None and not json_mode:
+        capture = _ask_thinking_capture()
 
     def operation(approved: bool, identity: str | None) -> StartedSession:
+        prepared = prepare_start(agent, record_thinking=capture) if agent is not None else None
         return start_session(
             path,
             timer=not no_timer,
             history=not no_history,
             yes=approved,
             expected_identity=identity,
+            agent=prepared,
         )
 
     _invoke(lambda: with_consent(operation, yes=yes, json_mode=json_mode), json_mode)
+
+
+def _ask_thinking_capture() -> bool:
+    try:
+        return typer.confirm(
+            "Record your prompts, plan snapshots and the agent's transcript in this session "
+            "folder? They stay on this machine and are never uploaded",
+            default=False,
+        )
+    except (KeyboardInterrupt, EOFError, typer.Abort) as exc:
+        emit_error("interrupted", "start cancelled", False)
+        raise typer.Exit(EXIT_INTERRUPTED) from exc
 
 
 def check(session: SessionOption = None, json_mode: JsonOption = False) -> None:
