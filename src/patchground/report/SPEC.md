@@ -4,7 +4,7 @@ type: module-design
 status: draft
 title: "Module: report"
 parent: patchground-architecture
-depends-on: [patchground-sessions, patchground-sandbox, patchground-verify]
+depends-on: [patchground-sessions, patchground-sandbox, patchground-verify, patchground-agent]
 implements: [patchground-contract-feedback]
 ---
 
@@ -13,7 +13,10 @@ implements: [patchground-contract-feedback]
 Computes Part 1 of `patchground-contract-feedback` from captured ordinary files, session events and
 container runs. `submit_session` orchestrates the session-owned snapshot/commit API; `saved_report`
 reads the immutable result without Docker. Repeated submission returns the same saved evidence,
-not a new observation of the live workspace. No LLM is involved.
+not a new observation of the live workspace. No LLM is involved. For agent sessions it also
+computes the deterministic thinking rubric, process signals and integrity facts of the feedback
+contract (`thinking.py`) from frozen events and captured files, using `agent`'s pure plan parsing
+and integrity scans.
 
 ## Owns
 

@@ -29,6 +29,10 @@ sessions, packs or reports: callers hand it an environment and files, it hands b
   dropped capabilities, `no-new-privileges`, CPU/memory/PID/wall-clock limits.
 - **JUnit parsing** (`junitparser`) into per-test results. A run result distinguishes passed, failed,
   errored, missing results and limit exceeded.
+- **Sealed layers:** `seal_layer(image_id, layer, tag=)` copies a directory into a never-started
+  container of an image and commits it as `patchground-sealed:<tag>`; `unseal_layer(image, dest)`
+  copies it back out of a never-started container into an empty caller-owned folder, accepting only
+  regular files and directories under the sealed root, up to 64 MiB.
 - **Engine probing** for `doctor`: engine reachable, engine kind (Docker/Podman) and version.
 
 ## Implementation notes (M0)

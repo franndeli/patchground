@@ -55,7 +55,26 @@ sensitive. Container isolation defaults live in `patchground-contract-execution`
   sanitized output tail may be displayed explicitly, but command arguments/output are not written
   to session events. Raw verification logs remain private. Host environment secrets are not
   forwarded to containers.
-- Anti-cheating is out of scope: hidden tests are on the user's disk; the CLI simply never prints them.
+- Classic sessions keep hidden tests on the user's disk; the CLI simply never prints them.
+
+## Agent sessions
+
+- `pgnd prompt` launches the user's own agent CLI as a host subprocess in the workspace, with the
+  user's environment and login, exactly as if the user typed it. Patchground forwards none of its own
+  secrets, makes no model call, asks for no key and stores no agent credentials. What the agent runs
+  is the agent's business, as in an editor; the docs say so.
+- Hidden checks are sealed in a session-tagged container image built from the frozen challenge image;
+  no container is started to seal or unseal. The session folder holds only a canary notice. Check
+  and submit extract the checks into a private temporary folder for the run only.
+- What sealing cannot stop: a same-user agent that deliberately uses the container engine, reads the
+  installed catalog or pack store, or fetches this public repository. The generated instruction file
+  forbids it and the integrity scan reports canary sightings, references to those locations and
+  hidden-check names. This is evidence for practice, not proctoring.
+- Thinking capture is opt-in per session. Readable prompts, plan snapshots and transcripts are
+  written with mode `0600` under `.session/thinking/` (mode `0700`) after redacting obvious
+  credentials; the pi adapter keeps agent text, tool calls and clipped tool results, never the
+  system prompt. Without opt-in, events keep counts, salted or plain hashes and timings only.
+  Nothing is uploaded.
 
 ## Requirements for deferred AI features
 

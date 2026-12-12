@@ -29,7 +29,8 @@ is canonicalized once; links below it are still refused. Doctor reports an inval
     ├── events.jsonl  # append-only
     ├── original/     # pristine starting workspace + visible checks, read-only
     ├── manifest.json # frozen validated challenge metadata
-    ├── hidden/       # private check inputs, never in workspace/
+    ├── hidden/       # private check inputs, never in workspace/; agent sessions: only SEALED.md
+    ├── thinking/     # agent sessions with opt-in capture: prompt-, plan-, transcript-NNN.md
     ├── TICKET.md     # frozen ticket
     ├── submission/   # atomically committed private final/, report.json, report.md, receipt.json
     ├── history.git/  # optional private checkpoint objects/internal refs
@@ -79,7 +80,9 @@ output enter the journal.
 ## Event log
 
 One JSON object per line: `{ts, type, data}`. Types: `session_started`, `check_run` (per-test results,
-duration), `reset`, `hint_revealed`, `command_run`, `submitted`, `transcript_attached`,
+duration), `reset`, `hint_revealed`, `command_run`, `submitted`, `agent_prompt` (index, agent,
+exit code, duration, word counts, plan digest, user line hashes, integrity counts), `diff_reviewed`,
+`transcript_attached`,
 `debrief_answer`, `history_recorded` (initial checkpoint status). Events are only appended, never rewritten; readers ignore unknown types.
 
 ## Behavior
@@ -161,7 +164,14 @@ duration), `reset`, `hint_revealed`, `command_run`, `submitted`, `transcript_att
 - **Session browsing:** read immediate local attempts, sort newest first by recorded start time,
   and report unsafe/invalid candidates without exposing private parse errors. No Docker, implicit
   selection, repairs or writes. Ordinary unrelated folders are ignored.
-- **Transcripts (deferred):** attachment would require explicit consent.
+- **Agent sessions:** `start_session(..., agent=AgentStart)` scaffolds `PLAN.md` and the agent's
+  instruction file before the baseline commit (refusing a challenge that already ships either),
+  never copies hidden checks into `.session/hidden/`, and after the build seals them through the
+  sandbox, storing salted hidden-name fingerprints, a canary and the sealed image id in
+  `SessionRecord.agent`. Check and submission materialize hidden checks per run from that image.
+  `agent_context`, `record_prompt` and `review_diff` (in `agentmode`) resolve active agent sessions,
+  append `agent_prompt`/`diff_reviewed` under the shared lock, and write readable thinking files only
+  when capture was opted in. The agent process itself runs outside the lock, in `agent`.
 - Hidden checks and the reference solution are never copied into the workspace.
 
 ## Boundary

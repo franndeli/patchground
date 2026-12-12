@@ -14,16 +14,23 @@
 </p>
 
 Patchground is an open-source, local-first CLI (`patchground`, short alias `pgnd`) for practising
-real software engineering. You get a small but realistic repository with a bug to find or a feature
-to finish. You solve it in your own editor, with your own AI or none. Patchground runs the checks,
-including hidden ones, in Docker and reports verified outcomes rather than a score.
+real software engineering the way it is done now: you think, your AI types. You get a small but
+realistic repository with a bug to find or a feature to finish. In an **agent session** you write
+your plan or pseudocode in `PLAN.md` and direct **your own** AI agent, the one you already pay for,
+to build the fix without it seeing the hidden checks or the reference solution. Patchground runs
+the hidden checks on the agent's code in Docker and reports, in three separate parts, what the checks
+verified, how you thought and how you worked.
 
-- **Local-first.** No account, no hosted execution, no telemetry. Sessions are plain folders on your
-  machine.
-- **Your tools.** Any editor, any assistant. Patchground never needs an API key.
-- **Verified, not graded.** Checks run in a locked-down container. The final report states facts,
-  such as which tests pass, whether you added a regression test and what you changed. It never gives
-  an overall score.
+- **Bring your own AI.** `pgnd prompt` runs your agent CLI (Claude Code, Codex CLI, Gemini CLI,
+  Cursor CLI or pi) headless with your own login. Patchground never calls a model and never asks for
+  an API key, so a subscription costs you nothing extra.
+- **Hidden checks stay hidden.** In agent sessions they are sealed inside a container image, not
+  anywhere in the session folder. Patchground leaves a canary where they used to be and scans the
+  agent's output for probing. It is evidence for practice, not proctoring.
+- **Verified, not graded.** Part 1 is test facts. Part 2 is a fixed, deterministic rubric over your
+  plan and prompts; no model scores you. Part 3 is process signals. Nothing combines them into a score.
+- **Local-first.** No account, no hosted execution, no telemetry. Readable prompts and transcripts
+  are stored only if you opt in, only in the session folder, and are never uploaded.
 
 > **Status: early release.** Curated Python and TypeScript challenges ship with the CLI:
 > debugging, feature work and architecture. `pgnd list --builtin` or the
@@ -43,10 +50,70 @@ pgnd show pagination-last-page    # read the ticket first
 pgnd start pagination-last-page   # builds the image and creates your session workspace
 ```
 
-To try unreleased changes from `main`, install with
-`uv tool install git+https://github.com/franndeli/patchground` instead.
+To try unreleased changes, install with
+`uv tool install git+https://github.com/franndeli/patchground` instead. Agent sessions are not in the
+0.2.0 release yet; until the next release, install them with
+`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`.
 
-Open the printed workspace in your editor. From that workspace:
+## Agent sessions: you plan, your agent builds
+
+You need one agent CLI installed and logged in: `claude`, `codex`, `gemini`, `cursor-agent` or `pi`.
+
+```sh
+pgnd start pagination-last-page --agent claude --record-thinking
+cd <printed workspace>
+# 1. Write PLAN.md: the problem in your words, your hypothesis and the files involved,
+#    the steps or pseudocode, and how you will verify it.
+pgnd prompt "Implement PLAN.md. Write the failing regression test first."
+pgnd check     # hidden checks, run in Docker on the agent's code
+pgnd diff      # read what the agent changed; the review is recorded
+pgnd prompt "The partial last page still fails for 11 items; re-check the rounding."
+pgnd submit
+```
+
+- **The ticket is not in the workspace.** It is printed by `start` and kept in the session
+  metadata. Your agent learns the problem from your plan and prompts, which is the skill being
+  practised. The workspace gets a `PLAN.md` template and the instruction file your agent reads
+  (`CLAUDE.md`, `GEMINI.md` or `AGENTS.md`), telling it to stay in the folder and not hunt for checks.
+- **Your agent, your login.** `pgnd prompt` runs the agent CLI in the workspace with your
+  environment. For pi, Claude Code and Codex CLI, follow-up prompts ask the CLI to continue the
+  same conversation; Gemini CLI and Cursor CLI start fresh each time. `--agent /absolute/path/to/command`
+  runs any other CLI with the prompt as its last argument. Only the pi adapter has been exercised end
+  to end so far; the others follow each vendor's documented headless mode and are unverified.
+- **Editor extensions work too.** Use Copilot, Cursor or any extension in the same workspace.
+  Patchground cannot see those prompts, so prompt-based signals read "not observed"; sealing, checks
+  and the workspace scan still apply.
+- **Thinking capture is opt-in.** With `--record-thinking`, each prompt, the plan at that moment and
+  the agent's transcript (obvious credentials redacted) go to `.session/thinking/` in the session
+  folder. Without it, only counts, hashes and timings are kept. Nothing is uploaded either way.
+  Interactive `start` asks; `--json` never prompts and defaults to off.
+- **Sealed checks.** Start builds the challenge image, then commits the hidden checks into a
+  `patchground-sealed:<session>` image and leaves `.session/hidden/SEALED.md` with a canary token.
+  Check and submit copy the checks out of that image into a private temporary folder for the run.
+  The checks are still in the installed catalog and in this public repository; reaching them means
+  leaving the workspace on purpose, and the report says when that was seen.
+
+The submitted report has three parts:
+
+1. **Verified checks on the agent's code**: per-test results, the regression test, diff scope (the
+   plan and instruction files are excluded), test structure, time.
+2. **How you thought**: four criteria, each met, not met or not observed, with the reason:
+   a plan of at least 30 own words before the first prompt; all four plan sections written; the plan
+   names the files the change really touched; at most 30% of the added code lines appear verbatim in
+   your plan or prompts (the agent, not you, wrote the code).
+3. **How you worked**: prompts, failed agent runs, plan revisions, checks and `pgnd diff` reviews
+   after the last prompt, hints, time to the first prompt and agent time. An integrity section adds
+   whether the canary was seen, references to sealed locations in the agent's transcripts and
+   hidden-check names in its output, your prompts and the final workspace. Names can coincide; these
+   are facts to look at, not verdicts.
+
+Why no model grades you, and why Patchground launches your CLI instead of calling an API with a key:
+[research notes](https://github.com/franndeli/patchground/blob/main/docs/research/ai-native-evaluation.md).
+
+## Classic sessions: you edit the code
+
+Start without `--agent` to solve the challenge yourself, with or without AI help. Open the printed
+workspace in your editor. From that workspace:
 
 ```sh
 pgnd status
@@ -98,7 +165,7 @@ Status works without Docker. A removed session image must be restored or a new s
 check does not silently rebuild or pull it. Multi-container services remain deferred; challenges
 must use `environment.services: []`.
 
-## Use your AI assistant as a guide
+## Use your AI assistant as a guide to the CLI
 
 The optional [Patchground skill](https://github.com/franndeli/patchground/blob/main/skills/patchground/SKILL.md) helps your assistant explain commands,
 find your next step, and interpret results. It guides you without solving the challenge unless you ask.
