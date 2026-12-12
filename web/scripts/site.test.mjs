@@ -11,18 +11,24 @@ import vm from "node:vm";
 import test, { after } from "node:test";
 import { httpsUrl, loadCatalog, readPublicMetadata } from "../src/lib/catalog.mjs";
 import { CHECKED_ON, PLATFORMS, QUOTES, ROWS } from "../src/lib/compare.mjs";
+import { AGENTS, INSTALL, START } from "../src/lib/site.mjs";
 
 const root = new URL("../../", import.meta.url);
 const web = new URL("../", import.meta.url);
 const dist = new URL("dist/", web);
-const html = await readFile(new URL("index.html", dist), "utf8");
-const statusHtml = await readFile(new URL("status.html", dist), "utf8");
-const script = await readFile(new URL("src/scripts/enhance.js", web), "utf8");
+const page = (name) => readFile(new URL(name, dist), "utf8");
+const html = await page("index.html");
+const challengesHtml = await page("challenges.html");
+const whyHtml = await page("why.html");
+const statusHtml = await page("status.html");
+const pages = [html, challengesHtml, whyHtml, statusHtml];
+const script = (await Promise.all(["catalog", "copy"].map((name) => readFile(new URL(`src/scripts/${name}.js`, web), "utf8")))).join("\n");
 const assetNames = await readdir(new URL("_astro/", dist));
 const css = (await Promise.all(assetNames.filter((n) => n.endsWith(".css")).map((n) => readFile(new URL(`_astro/${n}`, dist), "utf8")))).join("\n");
 const matches = (source, pattern) => [...source.matchAll(pattern)];
-const section = (id) => html.indexOf(`id="${id}"`);
 const text = (source) => source.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const decode = (source) => source.replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const inner = (source, id) => decode(source.match(new RegExp(`id="${id}"[^>]*>([\\s\\S]*?)</code>`))[1].replace(/<[^>]+>/g, ""));
 
 // --- Fixture builds --------------------------------------------------------------------------
 
@@ -45,7 +51,7 @@ async function buildFixture(name, { index, status }) {
     cwd: fileURLToPath(web), env: { ...process.env, PATCHGROUND_SITE_DATA: repo }, stdio: "pipe",
   });
   return {
-    index: await readFile(join(out, "index.html"), "utf8"),
+    challenges: await readFile(join(out, "challenges.html"), "utf8"),
     status: await readFile(join(out, "status.html"), "utf8"),
     json: JSON.parse(await readFile(join(out, "catalog.json"), "utf8")),
   };
@@ -69,97 +75,82 @@ const empty = await buildFixture("empty", { index: { packs: [] }, status: { gene
 // --- Page structure and honesty --------------------------------------------------------------
 
 test("all internal anchors exist, IDs are unique, one h1, skip link present", () => {
-  for (const page of [html, statusHtml]) {
-    const ids = matches(page, /\bid="([^"]+)"/g).map((m) => m[1]);
+  for (const source of pages) {
+    const ids = matches(source, /\bid="([^"]+)"/g).map((m) => m[1]);
     assert.equal(ids.length, new Set(ids).size);
-    for (const [, id] of matches(page, /href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
-    assert.equal(matches(page, /<h1\b/g).length, 1);
-    assert.ok(/<html lang="en">/.test(page), String(/<html lang="en">/));
-    assert.ok(/class="skip-link[^"]*" href="#main"/.test(page), String(/class="skip-link[^"]*" href="#main"/));
+    for (const [, id] of matches(source, /href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
+    assert.equal(matches(source, /<h1\b/g).length, 1);
+    assert.ok(/<html lang="en">/.test(source), String(/<html lang="en">/));
+    assert.ok(/class="skip-link[^"]*" href="#main"/.test(source), String(/class="skip-link[^"]*" href="#main"/));
   }
 });
 
-test("back-to-top links target the top of the document, not the sticky header", () => {
-  // A sticky element always counts as in view, so linking to it scrolls almost nowhere.
-  for (const page of [html, statusHtml]) {
-    assert.ok(/<body[^>]* id="top"/.test(page), "id=top belongs on <body>");
-    assert.ok(!/<header[^>]* id="top"/.test(page), "the sticky header must not be the #top target");
-  }
-});
-
-test("the CLI and real-world practice lead; contribution comes last", () => {
+test("the landing is only the hero, one real session, why it is fair, and install", () => {
+  assert.deepEqual(matches(html, /<section class="([a-z]+)\b/g).map((m) => m[1]), ["hero", "loop", "fair", "install"]);
   const hero = html.match(/<section class="hero[\s\S]*?<\/section>/)[0];
-  assert.ok(/href="#install">Get Patchground/.test(hero), String(/href="#install">Get Patchground/));
-  assert.ok(/pgnd start[\s\S]*pgnd check[\s\S]*pgnd submit/.test(hero), String(/pgnd start[\s\S]*pgnd check[\s\S]*pgnd submit/));
-  assert.ok(/Verified outcomes/.test(hero), String(/Verified outcomes/));
-  assert.ok(!/pgnd new|Create a challenge/.test(hero), String(/pgnd new|Create a challenge/));
-  const order = ["top", "how", "practice", "who", "outcomes", "compare", "challenges", "packs", "install", "publish", "community"];
-  for (let i = 1; i < order.length; i++) assert.ok(section(order[i - 1]) < section(order[i]), `${order[i - 1]} before ${order[i]}`);
+  assert.match(text(hero), /Code got cheap\. Judgement didn’t\./);
+  assert.equal(inner(hero, "hero-command"), `${INSTALL}\n${START}`);
+  assert.match(text(hero), /You write the plan\.[\s\S]*Your agent writes the code\.[\s\S]*Sealed tests decide if it works\.[\s\S]*The report shows how you thought and worked\./);
+  assert.ok(!/challenge-card|<blockquote|<table/.test(html), "the catalog, quotes and comparison live on their own pages");
+  assert.ok(/href="\.\/challenges\.html"/.test(html) && /href="\.\/why\.html"/.test(html), "the moved pages are linked");
+});
+
+test("the session shown is the CLI's own output: every command, the three parts, the rubric wording", async () => {
+  const session = text(decode(html.match(/<section class="loop[\s\S]*?<\/section>/)[0].replace(/<\/?(?:mark|wbr)[^>]*>|<\/?span(?: class="whitespace-nowrap")?>/g, "")));
+  assert.match(session, /Real output, abridged/);
+  assert.match(session, /pgnd start pagination-last-page --agent pi[\s\S]*PLAN\.md[\s\S]*pgnd prompt[\s\S]*pgnd check[\s\S]*pgnd diff[\s\S]*pgnd submit/);
+  assert.match(session, /Part 1: verified checks on the agent's code[\s\S]*Part 2: how you thought \(rubric\)[\s\S]*Part 3: how you worked \(process signals\)[\s\S]*Integrity[\s\S]*No overall score\./);
+  const renderer = await readFile(new URL("src/patchground/report/render.py", root), "utf8");
+  const criteria = matches(renderer.match(/_CRITERIA = \{[\s\S]*?\}/)[0], /: "([^"]+)"/g).map((m) => m[1]);
+  assert.equal(criteria.length, 4);
+  for (const criterion of criteria) assert.ok(session.includes(`- ${criterion}: met.`), criterion);
+  for (const line of ["No model scored it.", "Canary observed:", "three separate parts, never combined."]) {
+    assert.ok(renderer.includes(line) && session.includes(line), line);
+  }
 });
 
 test("claims stay within what the CLI does today", () => {
-  const page = text(html);
-  for (const m of page.matchAll(/pgnd pack (publish|add)/g)) assert.match(page.slice(Math.max(0, m.index - 200), m.index), /Planned/, m[0]);
-  assert.ok(/uv tool install patchground\b/.test(html), String(/uv tool install patchground\b/));
-  assert.ok(!/A PyPI package will follow/.test(page), "the package is published");
-  assert.ok(/Installing packs by name from the CLI is planned/.test(page), String(/Installing packs by name from the CLI is planned/));
-  assert.ok(/No pull request/.test(page), String(/No pull request/));
-  assert.ok(/not yet human-rated/.test(page), String(/not yet human-rated/));
-  assert.ok(/no built-in AI/.test(page), String(/no built-in AI/));
-  assert.ok(/class="window-tag">illustration/.test(html), String(/class="window-tag">illustration/));
-  assert.ok(/class="report-sheet[^"]*" aria-label="[^"]*\(illustration\)"/.test(html), String(/class="report-sheet[^"]*" aria-label="[^"]*\(illustration\)"/));
-  const report = html.match(/class="report-sheet[\s\S]*?<\/footer>/)[0];
-  assert.ok(!/weakened/.test(report), String(/weakened/));
-  assert.ok(!/\/Users\/|\/home\/|sk-[A-Za-z0-9]{20}|checks\/hidden|reference\.patch/.test(html + statusHtml + css + script), String(/\/Users\/|\/home\/|sk-[A-Za-z0-9]{20}|checks\/hidden|reference\.patch/));
-});
+  const landing = text(html);
+  const install = html.match(/<section class="install[\s\S]*?<\/section>/)[0];
+  assert.equal(inner(install, "install-command"), `${INSTALL}\npgnd doctor\n${START}`);
+  assert.match(INSTALL, /^uv tool install git\+https:\/\/github\.com\/franndeli\/patchground@feat\/ai-native$/);
+  assert.match(START, /^pgnd start [a-z-]+ --agent claude$/);
+  assert.ok(/uv tool install patchground\b/.test(install), "the stable PyPI install is named");
+  assert.match(landing, /Agent sessions are not in a release yet/);
+  assert.match(landing, /classic sessions, where you edit the code yourself/);
+  assert.ok(landing.includes(AGENTS) && /Only pi is tested end to end so far/.test(landing), "agent CLIs and their test status");
+  assert.match(landing, /no account, no API key, no built-in AI/);
+  assert.match(landing, /never uploaded/);
+  assert.match(landing, /No LLM grades you\./);
+  assert.match(landing, /It is practice, not an exam\.[\s\S]*Nothing is proctored and the catalog is public/);
+  assert.match(landing, /never added up into a score/);
+  assert.match(landing, /not observed/);
+  assert.match(install, /href="[^"]*skills\/patchground\/SKILL\.md">guide skill/);
+  assert.match(install, /href="[^"]*README\.md#use-your-ai-assistant-as-a-guide">Set it up/);
+  assert.match(text(install), /does not solve the challenge unless you ask/);
 
-test("agent sessions lead: the hero, the steps, the report and install show the bring-your-own-agent flow", () => {
-  const hero = html.match(/<section class="hero[\s\S]*?<\/section>/)[0];
-  assert.match(hero, /pgnd start duplicate-charges-on-retry --agent claude --record-thinking[\s\S]*pgnd prompt[\s\S]*pgnd check[\s\S]*pgnd diff[\s\S]*pgnd submit/);
-  assert.match(text(hero), /Verified checks[\s\S]*How you thought[\s\S]*How you worked/);
-  const report = html.match(/class="report-sheet[\s\S]*?<\/footer>/)[0];
-  assert.match(text(report), /Verified checks[\s\S]*How you thought[\s\S]*How you worked[\s\S]*no overall score/);
-  for (const criterion of ["Plan before first prompt", "Plan complete", "Plan names touched files", "Code not dictated"]) assert.ok(report.includes(criterion), criterion);
-  const page = text(html);
-  assert.match(page, /not observed/);
-  assert.match(page, /No LLM judge/);
-  assert.match(page, /evidence for practice, not proctoring/);
-  assert.match(page, /never uploaded/);
-  assert.match(page, /Claude Code, Codex CLI, Gemini CLI, Cursor CLI or pi/);
-  assert.match(page, /classic session/);
-  const install = html.match(/<code id="install-command">([^<]+)<\/code>/)[1];
-  assert.match(install, /^uv tool install git\+https:\/\/github\.com\/franndeli\/patchground@feat\/ai-native$/m);
-  assert.match(install, /--agent claude/);
-  assert.ok(!/fix it yourself|Fix it yourself/.test(page), "agent sessions lead; editing by hand is the classic alternative");
-});
+  const catalog = text(challengesHtml);
+  for (const m of catalog.matchAll(/pgnd pack (publish|add)/g)) assert.match(catalog.slice(Math.max(0, m.index - 200), m.index), /Planned/, m[0]);
+  assert.ok(/Installing packs by name from the CLI is planned/.test(catalog), String(/Installing packs by name from the CLI is planned/));
+  assert.ok(/No pull request/.test(catalog), String(/No pull request/));
+  assert.ok(/not yet human-rated/.test(catalog), String(/not yet human-rated/));
 
-test("the install section offers an optional agent guide with a visible, consent-aware prompt", () => {
-  const install = html.match(/<section[^>]*id="install"[\s\S]*?<\/section>/)[0];
-  const prompt = install.match(/<p[^>]*id="agent-prompt"[^>]*>([^<]+)<\/p>/)[1];
-  assert.ok(install.indexOf('id="install-command"') < install.indexOf('id="agent-prompt"'));
-  assert.match(prompt, /Read https:\/\/github\.com\/franndeli\/patchground\/blob\/main\/skills\/patchground\/SKILL\.md/);
-  assert.match(prompt, /Ask before installing anything or changing files/);
-  assert.match(prompt, /Do not solve the challenge unless I ask/);
-  assert.match(install, /href="[^"]*skills\/patchground\/SKILL\.md">View skill/);
-  assert.match(install, /href="[^"]*README\.md#use-your-ai-assistant-as-a-guide">Install instructions/);
-  assert.match(install, /id="copy-agent-prompt"[^>]* hidden/);
-  assert.match(install, /id="agent-copy-status"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(text(install), /no built-in AI or Patchground API key/);
-  assert.match(text(install), /permissions and data-sharing settings still apply/);
+  const forbidden = /\/Users\/|\/home\/|sk-[A-Za-z0-9]{20}|checks\/hidden|reference\.patch/;
+  assert.ok(!forbidden.test(pages.join("") + css + script), String(forbidden));
 });
 
 test("nothing is loaded from another origin and scripts use no network or storage", () => {
-  for (const page of [html, statusHtml]) assert.ok(!/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i.test(page), String(/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i));
+  for (const source of pages) assert.ok(!/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i.test(source), String(/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i));
   assert.ok(!/url\(["']?(?:https?:)?\/\//i.test(css), "CSS loads a remote url()");
   assert.ok(!/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/.test(script), String(/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/));
 });
 
 test("every local asset and repository link resolves to an existing file", async () => {
-  for (const page of [html, statusHtml]) {
-    for (const [, path] of matches(page, /(?:href|src)="(?:\.\/|\/)((?:_astro\/)?[^"#/][^"#]*)"/g)) {
+  for (const source of pages) {
+    for (const [, path] of matches(source, /(?:href|src)="(?:\.\/|\/)((?:_astro\/)?[^"#/][^"#]*)"/g)) {
       assert.ok((await stat(new URL(path, dist))).isFile(), path);
     }
-    for (const [, path] of matches(page, /href="https:\/\/github\.com\/franndeli\/patchground\/blob\/main\/([^"#]+)/g)) {
+    for (const [, path] of matches(source, /href="https:\/\/github\.com\/franndeli\/patchground\/blob\/main\/([^"#]+)/g)) {
       assert.ok((await stat(new URL(path, root))).isFile(), path);
     }
   }
@@ -168,10 +159,11 @@ test("every local asset and repository link resolves to an existing file", async
 test("the brand is the geometric patch mark, decorative and identical on every page", async () => {
   const favicon = await readFile(new URL("favicon.svg", dist), "utf8");
   const mark = /<a class="brand[^"]*"[^>]*><svg class="brand-logo[^"]*" viewBox="0 0 64 64" aria-hidden="true">/g;
-  assert.equal(html.match(mark).length, 2);
-  assert.equal(statusHtml.match(mark).length, 1);
+  for (const source of pages) {
+    assert.equal(source.match(mark).length, 2);
+    for (const svg of source.match(/<svg[^>]*>/g)) assert.match(svg, /aria-hidden="true"/, svg);
+  }
   assert.ok(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(favicon), String(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/));
-  for (const svg of html.match(/<svg[^>]*>/g)) assert.match(svg, /aria-hidden="true"/, svg);
 });
 
 test("no font size below the 11px floor; reduced motion and focus styles exist", () => {
@@ -183,17 +175,16 @@ test("no font size below the 11px floor; reduced motion and focus styles exist",
   assert.ok(/:focus-visible/.test(css), "focus-visible styles");
 });
 
-test("motion is finite: nothing animates forever unless the pointer is on it", () => {
-  const unhovered = css.replace(/\.beam:hover:after\{[^}]*\}/g, "");
-  assert.ok(!/infinite/.test(unhovered), "an animation runs forever without hover");
+test("motion is finite: nothing animates forever", () => {
+  assert.ok(!/infinite/.test(css), "an animation runs forever");
 });
 
-test("no-JavaScript page shows every challenge; enhancement controls start hidden", () => {
-  assert.ok(/class="filters[^"]*"[^>]+ hidden/.test(html), String(/class="filters[^"]*"[^>]+ hidden/));
-  assert.ok(/<label class="search[^"]*" hidden/.test(html), String(/<label class="search[^"]*" hidden/));
-  assert.ok(/<nav class="catalog-pager[^"]*"[^>]+data-page-size="5" hidden/.test(html), "the pager starts hidden with five per page");
-  assert.ok(/id="copy-command"[^>]+ hidden/.test(html), String(/id="copy-command"[^>]+ hidden/));
-  for (const [card] of matches(html, /<article class="challenge-card[^>]+>/g)) assert.ok(!/\bhidden\b/.test(card), String(/\bhidden\b/));
+test("no-JavaScript pages show every challenge and command; enhancement controls start hidden", () => {
+  assert.ok(/class="filters[^"]*"[^>]+ hidden/.test(challengesHtml), String(/class="filters[^"]*"[^>]+ hidden/));
+  assert.ok(/<label class="search[^"]*" hidden/.test(challengesHtml), String(/<label class="search[^"]*" hidden/));
+  assert.ok(/<nav class="catalog-pager[^"]*"[^>]+data-page-size="5" hidden/.test(challengesHtml), "the pager starts hidden with five per page");
+  for (const name of ["hero", "install"]) assert.ok(new RegExp(`id="copy-${name}-command"[^>]+ hidden`).test(html), `copy-${name}-command starts hidden`);
+  for (const [card] of matches(challengesHtml, /<article class="challenge-card[^>]+>/g)) assert.ok(!/\bhidden\b/.test(card), String(/\bhidden\b/));
 });
 
 test("quotes are attributed, dated, sourced and never presented as endorsements", () => {
@@ -201,16 +192,16 @@ test("quotes are attributed, dated, sourced and never presented as endorsements"
   for (const q of QUOTES) {
     assert.ok(httpsUrl(q.source), q.who);
     assert.ok(q.who && q.role && /\d{4}/.test(q.date), q.who);
-    assert.ok(html.includes(`cite="${q.source}"`), q.who);
+    assert.ok(whyHtml.includes(`cite="${q.source}"`), q.who);
   }
-  assert.ok(/not endorsements of Patchground/.test(text(html)));
+  assert.ok(/not endorsements of Patchground/.test(text(whyHtml)));
   // Cuts are marked: a quote that ends early or skips text uses an ellipsis.
   assert.ok(QUOTES.find((q) => q.who === "Max Howell").text.endsWith("…"));
 });
 
 test("quote cards use a grid, not CSS multi-column", () => {
   // Chrome repaints multi-column fragments black when a hover effect in another column composites.
-  const quotes = html.match(/<figure class="quotes[\s\S]*?<\/figure>/)[0];
+  const quotes = whyHtml.match(/<figure class="quotes[\s\S]*?<\/figure>/)[0];
   assert.ok(!/\bcolumns-\d|break-inside/.test(quotes), "quotes are laid out with CSS columns");
 });
 
@@ -220,16 +211,15 @@ test("the comparison is complete, dated and sourced for every other platform", (
     assert.equal(p.cells.length, ROWS.length, p.name);
     if (!p.ours) {
       assert.ok(p.sources.length > 0 && p.sources.every((s) => s.label && httpsUrl(s.url)), p.name);
-      for (const s of p.sources) assert.ok(html.includes(`href="${s.url}"`), s.url);
+      for (const s of p.sources) assert.ok(whyHtml.includes(`href="${s.url}"`), s.url);
     }
   }
-  assert.ok(text(html).includes(`checked ${CHECKED_ON}`));
-  assert.ok(/<a [^>]*href="#compare"/.test(html), "Compare is in the navigation");
+  assert.ok(text(whyHtml).includes(`checked ${CHECKED_ON}`));
 });
 
 // --- Catalog data ----------------------------------------------------------------------------
 
-test("catalog HTML, JSON and stats come from the manifests and the registry", async () => {
+test("catalog HTML, JSON and the landing count come from the manifests and the registry", async () => {
   const { challenges, packs } = await loadCatalog(root);
   const dirs = (await readdir(new URL("examples/", root), { withFileTypes: true })).filter((d) => d.isDirectory());
   const registry = JSON.parse(await readFile(new URL("registry/index.json", root), "utf8"));
@@ -238,17 +228,17 @@ test("catalog HTML, JSON and stats come from the manifests and the registry", as
   const expected = [...dirs.map((d) => d.name), ...registry.packs.flatMap((p) => p.challenges.map((c) => c.id))].sort();
   assert.deepEqual(json.challenges.map((c) => c.id).sort(), expected);
   for (const entry of challenges) {
-    assert.ok(html.includes(`data-challenge="${entry.id}"`), entry.id);
-    assert.ok(html.includes(`examples/${entry.id}/TICKET.md`), entry.id);
+    assert.ok(challengesHtml.includes(`data-challenge="${entry.id}"`), entry.id);
+    assert.ok(challengesHtml.includes(`examples/${entry.id}/TICKET.md`), entry.id);
   }
-  assert.match(text(html), new RegExp(`${challenges.length} curated challenges`));
-  assert.match(text(html), new RegExp(`${challenges.length} challenges in ${packs.length} packs?`));
+  assert.match(text(html), new RegExp(`Browse the ${challenges.length} challenges`));
+  assert.match(text(challengesHtml), new RegExp(`${challenges.length} challenges in ${packs.length} packs?`));
 });
 
-test("landing copy never hardcodes a challenge count; every count comes from the catalog", async () => {
+test("page copy never hardcodes a challenge count; every count comes from the catalog", async () => {
   const dir = new URL("src/components/", web);
   const sources = await Promise.all((await readdir(dir)).map((n) => readFile(new URL(n, dir), "utf8")));
-  sources.push(await readFile(new URL("src/pages/index.astro", web), "utf8"));
+  for (const name of ["index", "challenges", "why"]) sources.push(await readFile(new URL(`src/pages/${name}.astro`, web), "utf8"));
   const literal = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\s+(?:[a-z-]+\s+){0,4}challenges\b/i;
   for (const source of sources) assert.ok(!literal.test(source), String(source.match(literal)));
 });
@@ -263,8 +253,8 @@ test("all eight approved interview challenges ship as generated catalog entries 
     const entries = json.challenges.filter((entry) => entry.id === id && entry.pack === "patchground-examples");
     assert.equal(entries.length, 1, `missing or duplicate approved challenge: ${id}`);
     assert.equal(entries[0].provenance, "generated", id);
-    assert.ok(html.includes(`data-challenge="${id}"`), `missing card: ${id}`);
-    assert.ok(html.includes(`examples/${id}/TICKET.md`), `missing ticket link: ${id}`);
+    assert.ok(challengesHtml.includes(`data-challenge="${id}"`), `missing card: ${id}`);
+    assert.ok(challengesHtml.includes(`examples/${id}/TICKET.md`), `missing ticket link: ${id}`);
     for (const privateField of ["checks", "solution", "hints", "generated_by"]) {
       assert.equal(entries[0][privateField], undefined, `${id}: private field ${privateField}`);
     }
@@ -300,7 +290,7 @@ test("the catalog is sorted beginner-first across packs", async () => {
 });
 
 test("community packs: bounded facets, escaped values, verified badges, sort keys and safe links", () => {
-  const page = community.index;
+  const page = community.challenges;
   assert.deepEqual(matches(page, /data-filter="([^"]+)"/g).map((m) => m[1]), ["all", "beginner", "advanced", "debug", "feature", "python", "go", "community"]);
   // Inside quoted attribute values "<" is inert; everywhere else it must be escaped.
   const markup = page.replace(/="[^"]*"/g, '=""');
@@ -309,8 +299,8 @@ test("community packs: bounded facets, escaped values, verified badges, sort key
   assert.ok(/badge-verified[^>]*>verified · 2026-10-31</.test(page), String(/badge-verified[^>]*>verified · 2026-10-31</));
   assert.ok(/data-search="[^"]*demo[^"]*"/.test(page), String(/data-search="[^"]*demo[^"]*"/));
   assert.ok(/data-kind="community" data-stars="42"/.test(page), String(/data-kind="community" data-stars="42"/));
-  assert.ok(/★ 42/.test(page), String(/★ 42/));
-  assert.ok(/⑂ 0/.test(page), String(/⑂ 0/));
+  assert.ok(/>42 stars</.test(page), String(/>42 stars</));
+  assert.ok(/>0 forks</.test(page), String(/>0 forks</));
   assert.ok(!/class="packs-empty/.test(page), String(/class="packs-empty/));
   assert.ok(!/href="javascript:/.test(page + community.status), String(/href="javascript:/));
   assert.equal(community.json.challenges.find((c) => c.id === "b").solution, undefined);
@@ -325,8 +315,8 @@ test("status page lists every seen source with its failing step; empty registrie
   assert.ok(/Verified packs: 1/.test(text(out)), String(/Verified packs: 1/));
   assert.ok(/Nothing seen yet/.test(text(empty.status)), String(/Nothing seen yet/));
   assert.ok(/never \(no registry run yet\)/.test(text(empty.status)), String(/never \(no registry run yet\)/));
-  assert.ok(/class="packs-empty/.test(empty.index), String(/class="packs-empty/));
-  assert.ok(/1 pack · 0 community/.test(text(empty.index)), String(/1 pack · 0 community/));
+  assert.ok(/class="packs-empty/.test(empty.challenges), String(/class="packs-empty/));
+  assert.ok(/1 pack · 0 community/.test(text(empty.challenges)), String(/1 pack · 0 community/));
 });
 
 // --- Behaviour -------------------------------------------------------------------------------
@@ -351,14 +341,14 @@ function browser(clipboard, { pageSize } = {}) {
   const searchBox = { ...element(), value: "", closest: () => label };
   const elements = {
     ".filters": element(), "#catalog-count": element({ summary: "3 challenges in 2 packs" }, "3 challenges in 2 packs"),
-    "#copy-command": element(), "#install-command": element({}, "git clone x\nuv tool install .\n"), "#copy-status": element(),
-    "#copy-agent-prompt": element(), "#agent-prompt": element({}, html.match(/<p[^>]*id="agent-prompt"[^>]*>([^<]+)<\/p>/)[1]), "#agent-copy-status": element(),
+    "#copy-hero-command": element(), "#hero-command": element({}, "uv tool install x\npgnd start y\n"), "#hero-copy-status": element(),
+    "#copy-install-command": element(), "#install-command": element({}, "git clone x\nuv tool install .\n"), "#install-copy-status": element(),
     "#catalog-search": searchBox, "#catalog-empty": element(), "#pack-grid": null, "#pack-sort": null,
     ".catalog-pager": pageSize ? element({ pageSize: String(pageSize) }) : null,
     "#catalog-prev": element(), "#catalog-next": element(), "#catalog-page": element(), ".challenge-list": null,
   };
-  elements[".filters"].hidden = elements["#copy-command"].hidden = elements["#copy-agent-prompt"].hidden = true;
-  const all = { "[data-filter]": filters, "[data-facets]": cards, "[data-spotlight]": [] };
+  elements[".filters"].hidden = elements["#copy-hero-command"].hidden = elements["#copy-install-command"].hidden = true;
+  const all = { "[data-filter]": filters, "[data-facets]": cards };
   vm.runInNewContext(script, {
     navigator: { clipboard },
     document: { querySelectorAll: (selector) => all[selector], querySelector: (selector) => elements[selector] },
@@ -424,58 +414,40 @@ test("copy uses the exact visible command block and reports only after the clipb
   let copied;
   let finish;
   const { elements } = browser({ writeText(value) { copied = value; return new Promise((resolve) => { finish = resolve; }); } });
-  const button = elements["#copy-command"];
+  const button = elements["#copy-install-command"];
   assert.equal(button.hidden, false);
   const pending = button.listeners.click();
   assert.equal(button.disabled, true);
-  assert.equal(elements["#copy-status"].textContent, "");
+  assert.equal(elements["#install-copy-status"].textContent, "");
   assert.equal(copied, "git clone x\nuv tool install .");
   finish();
   await pending;
-  assert.ok(/^Copied\./.test(elements["#copy-status"].textContent), String(/^Copied\./));
+  assert.ok(/^Copied\./.test(elements["#install-copy-status"].textContent), String(/^Copied\./));
   assert.equal(button.disabled, false);
+});
+
+test("the hero and install commands copy independently", async () => {
+  let copied;
+  const { elements } = browser({ writeText: async (value) => { copied = value; } });
+  await elements["#copy-hero-command"].listeners.click();
+  assert.equal(copied, "uv tool install x\npgnd start y");
+  assert.ok(/^Copied\./.test(elements["#hero-copy-status"].textContent), String(/^Copied\./));
+  assert.equal(elements["#install-copy-status"].textContent, "");
 });
 
 test("clipboard rejection offers manual copying; unavailable clipboard hides the control", async () => {
   const rejected = browser({ writeText: async () => { throw new Error("denied"); } });
-  await rejected.elements["#copy-command"].listeners.click();
-  assert.ok(/copy them manually/.test(rejected.elements["#copy-status"].textContent), String(/copy them manually/));
-  assert.equal(rejected.elements["#copy-command"].disabled, false);
+  await rejected.elements["#copy-install-command"].listeners.click();
+  assert.ok(/copy them manually/.test(rejected.elements["#install-copy-status"].textContent), String(/copy them manually/));
+  assert.equal(rejected.elements["#copy-install-command"].disabled, false);
   const none = browser();
-  assert.equal(none.elements["#copy-command"].hidden, true);
-});
-
-test("agent prompt copies independently and announces success only after the clipboard resolves", async () => {
-  let copied;
-  let finish;
-  const { elements } = browser({ writeText(value) { copied = value; return new Promise((resolve) => { finish = resolve; }); } });
-  const button = elements["#copy-agent-prompt"];
-  assert.equal(button.hidden, false);
-  const pending = button.listeners.click();
-  assert.equal(button.disabled, true);
-  assert.equal(elements["#agent-copy-status"].textContent, "");
-  assert.equal(copied, elements["#agent-prompt"].textContent.trim());
-  finish();
-  await pending;
-  assert.match(elements["#agent-copy-status"].textContent, /^Copied\. Paste into your AI assistant/);
-  assert.equal(button.disabled, false);
-  assert.equal(elements["#copy-status"].textContent, "");
-});
-
-test("agent clipboard failure offers manual copying and missing clipboard leaves the prompt available", async () => {
-  const { elements } = browser({ writeText: async () => { throw new Error("denied"); } });
-  await elements["#copy-agent-prompt"].listeners.click();
-  assert.match(elements["#agent-copy-status"].textContent, /copy it manually/);
-  assert.equal(elements["#copy-agent-prompt"].disabled, false);
-  assert.equal(elements["#copy-status"].textContent, "");
-  const none = browser();
-  assert.equal(none.elements["#copy-agent-prompt"].hidden, true);
-  assert.match(none.elements["#agent-prompt"].textContent, /guide me through getting started/);
+  assert.equal(none.elements["#copy-install-command"].hidden, true);
+  assert.equal(none.elements["#copy-hero-command"].hidden, true);
 });
 
 // --- Build output ----------------------------------------------------------------------------
 
 test("the build ships only pages, the catalog, the favicon and hashed CSS/JS/font assets", async () => {
-  assert.deepEqual((await readdir(dist)).sort(), ["_astro", "catalog.json", "favicon.svg", "index.html", "status.html"]);
+  assert.deepEqual((await readdir(dist)).sort(), ["_astro", "catalog.json", "challenges.html", "favicon.svg", "index.html", "status.html", "why.html"]);
   for (const name of assetNames) assert.match(name, /^[\w-]+\.[\w-]+\.(?:css|js|woff2)$/, name);
 });

@@ -1,0 +1,16 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PageIntro from "../components/PageIntro.astro";
+import Compare from "../components/Compare.astro";
+---
+<Layout
+  title="Why Patchground exists"
+  description="Interviews are moving from puzzles to real codebases and real tools. Public statements from the people changing them, and a dated comparison of Patchground with other practice platforms."
+  current="why"
+>
+  <PageIntro>
+    <Fragment slot="title">The interview changed. The practice did not.</Fragment>
+    The people who build the tools and run the hiring have said it for a decade: puzzles do not predict the job. Companies are rebuilding their interviews around real codebases and real tools. The practice platforms mostly have not.
+  </PageIntro>
+  <Compare />
+</Layout>

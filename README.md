@@ -34,7 +34,7 @@ verified, how you thought and how you worked.
 
 > **Status: early release.** Curated Python and TypeScript challenges ship with the CLI:
 > debugging, feature work and architecture. `pgnd list --builtin` or the
-> [catalog](https://patchground.dev/#challenges) shows the current set. Difficulty is not yet
+> [catalog](https://patchground.dev/challenges.html) shows the current set. Difficulty is not yet
 > human-rated.
 
 ## Quick start
@@ -291,8 +291,9 @@ custom discovery/plugin bypasses or local cheating.
 ## Website
 
 The product homepage, [patchground.dev](https://patchground.dev), lives in `web/`. Preview it locally with
-`npm --prefix web run dev`, then open `http://127.0.0.1:4173`. It introduces the CLI, local practice
-workflow and real challenges, with contribution as a secondary path. It does not host execution.
+`npm --prefix web run dev`, then open `http://127.0.0.1:4173`. The landing tells one story (code got cheap,
+judgement did not) with a real recorded session; the challenge catalog and the platform comparison
+have their own pages. It does not host execution.
 It is a static Astro site (`npm --prefix web ci` first); the challenge catalog is rendered at build
 time from `examples/*/challenge.yaml` and the registry index. See the web README for checks, the
 static build, and the separate deployment approval gate.

@@ -1,78 +1,33 @@
 ---
-// The hero is a layered scene: the plan in an editor behind the session terminal, two floating
-// facts, over a grid, a glow and guide lines with a few falling lights. All CSS/inline SVG.
-const guides = [12, 31, 50, 69, 88];
-const t = (s: number) => `--d:${s}s`;
+import CommandBlock from "./CommandBlock.astro";
+import { INSTALL, START } from "../lib/site.mjs";
+
+const flow = [
+  { who: "You", does: "write the plan.", token: "PLAN.md" },
+  { who: "Your agent", does: "writes the code.", token: "pgnd prompt" },
+  { who: "Sealed tests", does: "decide if it works.", token: "pgnd check" },
+  { who: "The report", does: "shows how you thought and worked.", token: "pgnd submit" },
+];
 ---
-<section class="hero relative isolate overflow-hidden" aria-labelledby="hero-heading">
-  <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-    <div class="grid-backdrop absolute inset-0"></div>
-    <div class="absolute top-[-280px] left-1/2 h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_120_76/0.20),transparent)]"></div>
-    {guides.map((left, i) => (
-      <div class="absolute top-0 bottom-0 hidden w-px overflow-hidden bg-gradient-to-b from-line/0 via-line/60 to-line/0 lg:block" style={`left:${left}%`}>
-        <span class="guide-light absolute top-0 left-0 block h-40 w-px bg-gradient-to-b from-transparent via-patch to-transparent opacity-0" style={`--d:${1.2 + i * 1.7}s`}></span>
-      </div>
+<section class="hero wrap pt-10 pb-20 sm:pt-16 lg:pb-24" aria-labelledby="hero-heading">
+  <h1 id="hero-heading" class="text-[clamp(42px,10.4vw,96px)] leading-none">
+    <span class="block font-light tracking-[-0.02em] text-faint">Code got cheap.</span>
+    <span class="block font-extrabold tracking-[-0.01em]">Judgement didn’t.</span>
+  </h1>
+
+  <div class="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:items-end lg:gap-14">
+    <p class="hero-lead max-w-[34ch] text-[clamp(19px,1.55vw,22px)] leading-[1.4] text-balance text-muted lg:max-w-none">A free, open-source CLI to practise it: you plan the fix for a real bug, your own AI agent writes the code, and tests sealed away from the agent decide if it works.</p>
+    <CommandBlock name="hero" lines={[INSTALL, START]} label="Copy the install and start commands" />
+  </div>
+
+  <ol class="flow relative mt-14 grid lg:mt-20 lg:grid-cols-4" aria-label="How a session flows">
+    <li class="flow-patch pointer-events-none absolute -top-[5px] left-0 hidden size-[11px] bg-patch lg:block" aria-hidden="true"></li>
+    {flow.map((step, i) => (
+      <li class:list={["relative border-l pb-7 pl-6 last:pb-0 lg:border-t lg:border-l-0 lg:pt-6 lg:pr-8 lg:pb-0 lg:pl-0", i === flow.length - 1 ? "border-transparent" : "border-fg"]}>
+        <span class:list={["absolute top-0 -left-[6px] size-[11px] lg:-top-[6px] lg:left-0", i === 0 ? "bg-patch" : "bg-fg"]} aria-hidden="true"></span>
+        <code class="block -translate-y-1 font-mono text-xs text-subtle lg:translate-y-0">{step.token}</code>
+        <p class="mt-1 text-lg leading-snug text-muted lg:mt-2 lg:text-xl"><strong class="font-bold text-fg">{step.who}</strong> {step.does}</p>
+      </li>
     ))}
-  </div>
-
-  <div class="mx-auto grid w-[min(1200px,calc(100%-40px))] items-center gap-14 pt-16 pb-20 lg:grid-cols-[1fr_1fr] lg:pt-24">
-    <div class="hero-copy">
-      <p class="eyebrow hero-rise" style={t(0)}><span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-patch opacity-60 motion-safe:animate-ping-3"></span><span class="relative inline-flex size-2 rounded-full bg-patch"></span></span>Open-source engineering practice</p>
-      <h1 id="hero-heading" class="hero-rise mt-7 text-[clamp(42px,5.4vw,72px)] leading-[1] font-semibold tracking-[-0.05em]" style={t(0.08)}>
-        Real code.<br>Your plan.<br><span class="bg-gradient-to-r from-[#ffb49b] via-patch to-[#ff5a2a] bg-clip-text text-transparent">Your agent<br>builds it.</span>
-      </h1>
-      <p class="hero-description hero-rise mt-7 max-w-[560px] text-[17px] leading-relaxed text-muted" style={t(0.16)}>
-        Typing the code by hand is no longer the hard part. The skill is understanding a real ticket, writing a clear plan and getting your own AI agent to build it without looking at the tests. Patchground gives you the repository and the ticket, runs the agent CLI you already use, and checks its code in Docker.
-      </p>
-      <div class="hero-actions hero-rise mt-9 flex flex-wrap items-center gap-3" style={t(0.24)}>
-        <a class="btn-primary beam rounded-lg" href="#install">Get Patchground <span aria-hidden="true">↓</span></a>
-        <a class="btn-ghost" href="#challenges">Browse challenges <span aria-hidden="true">→</span></a>
-      </div>
-      <ul class="hero-facts hero-rise mt-9 flex flex-wrap gap-2" aria-label="Key facts" style={t(0.32)}>
-        {["Bring your own AI agent", "No API key, no Patchground fee", "Verified by tests, not scored", "Local-first, no account", "Apache-2.0"].map((fact) => (
-          <li class="flex items-center gap-1.5 rounded-full border border-line bg-panel/60 px-3 py-1 text-xs text-muted"><span class="text-patch" aria-hidden="true">✓</span>{fact}</li>
-        ))}
-      </ul>
-    </div>
-
-    <div class="hero-scene hero-rise relative min-w-0 lg:pl-6" style={t(0.2)}>
-      <div class="editor-demo surface absolute -top-10 -left-4 hidden w-[78%] -rotate-[1.5deg] opacity-80 sm:block" aria-hidden="true">
-        <div class="window-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>PLAN.md</span><span class="window-tag">your editor</span></div>
-        <ol class="plan-lines overflow-hidden py-3 font-mono whitespace-pre text-xs leading-6 text-muted">
-          <li class="px-4 text-patch-soft">## Problem</li>
-          <li class="px-4">A retry creates a second charge.</li>
-          <li class="px-4 text-patch-soft">## Approach</li>
-          <li class="px-4">Key the charge on order.payment_id.</li>
-          <li class="px-4 text-patch-soft">## Verify</li>
-          <li class="px-4">Regression test: retry → one charge.</li>
-        </ol>
-      </div>
-
-      <div class="terminal-demo surface relative mt-0 sm:mt-40 sm:ml-[16%]" aria-label="Illustration of one Patchground agent session">
-        <div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>one agent session</span><span class="window-tag">illustration</span></div>
-        <ol class="terminal-lines grid gap-1 p-5 font-mono break-words text-xs leading-relaxed text-muted">
-          <li class="cmd text-fg" style={t(0.5)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd start duplicate-charges-on-retry --agent claude --record-thinking</li>
-          <li class="out pl-4" style={t(1.1)}>agent session · <span class="text-fg">claude</span> · hidden checks sealed · write your plan in <span class="text-fg">PLAN.md</span></li>
-          <li class="cmd mt-2 text-fg" style={t(1.8)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd prompt "Implement PLAN.md. Add a regression test first."</li>
-          <li class="out pl-4" style={t(2.4)}>claude ran headless with your login · 2 files changed</li>
-          <li class="cmd mt-2 text-fg" style={t(3.1)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd check</li>
-          <li class="out pl-4" style={t(3.6)}><span class="text-pass">✓</span> 14 passed, 0 failed · hidden checks run in Docker</li>
-          <li class="cmd mt-2 text-fg" style={t(4.2)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd diff</li>
-          <li class="cmd mt-2 text-fg" style={t(4.7)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd submit</li>
-          <li class="report mt-2 rounded-xl border border-patch/30 bg-patch/[0.04] p-4" style={t(5.3)}>
-            <span class="report-title text-2xs tracking-[0.18em] text-patch-soft uppercase">Verified outcomes</span>
-            <dl class="mt-3 grid gap-2">
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>Verified checks</dt><dd class="text-pass">14 / 14 · regression test verified</dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>How you thought</dt><dd class="text-fg">3 of 4 rubric criteria met</dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>How you worked</dt><dd class="text-fg">2 prompts · diff reviewed</dd></div>
-            </dl>
-            <span class="report-foot mt-3 block text-subtle">Three separate parts. No overall score.</span>
-          </li>
-        </ol>
-      </div>
-
-      <div class="scene-chip absolute top-14 -right-2 hidden items-center gap-2 rounded-full border border-line-strong bg-panel/90 px-3 py-1.5 font-mono text-2xs text-muted shadow-xl backdrop-blur sm:flex" aria-hidden="true"><span class="size-1.5 rounded-full bg-pass"></span>checks run in Docker</div>
-      <div class="scene-chip absolute -bottom-4 left-0 hidden items-center gap-2 rounded-full border border-line-strong bg-panel/90 px-3 py-1.5 font-mono text-2xs text-muted shadow-xl backdrop-blur sm:flex" aria-hidden="true"><span class="size-1.5 rounded-full bg-patch"></span>your agent, your login</div>
-    </div>
-  </div>
+  </ol>
 </section>

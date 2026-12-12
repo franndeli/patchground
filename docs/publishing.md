@@ -39,7 +39,8 @@ assume a Git push deploys the website.
 4. The `release` workflow builds and verifies the wheel and sdist, then waits. Approve the
    `release` environment to create the GitHub release with checksums, then approve `pypi` to upload.
 5. After PyPI shows the version: update install instructions (README, `docs/first-session.md`,
-   `web/src/components/Install.astro` and the website's install test in `web/scripts/site.test.mjs`)
+   `INSTALL` in `web/src/lib/site.mjs`, the release note in `web/src/components/Install.astro` and the
+   website's install test in `web/scripts/site.test.mjs`)
    to `uv tool install patchground`, run `npm --prefix web test`, and push. Website deployment is a
    separate operation described below; a successful push is not deployment proof.
 

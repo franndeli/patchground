@@ -35,24 +35,41 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url);
-  const prompt = await page.locator("#agent-prompt").innerText();
-  const button = page.locator("#copy-agent-prompt");
-  await button.click();
-  await page.waitForFunction(() => document.querySelector("#agent-copy-status").textContent.startsWith("Copied."));
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt.trim());
-  assert.equal(await button.isEnabled(), true);
-  assert.equal(await page.locator("#copy-status").innerText(), "");
-  console.log("PASS: real browser clipboard write/readback matches the visible agent prompt");
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  for (const name of ["hero", "install"]) {
+    const command = (await page.locator(`#${name}-command`).evaluate((element) => element.textContent)).trim();
+    assert.match(command, /^uv tool install \S+\n(?:pgnd doctor\n)?pgnd start \S+ --agent claude$/);
+    await page.locator(`#copy-${name}-command`).click();
+    await page.waitForFunction((id) => document.querySelector(id).textContent.startsWith("Copied."), `#${name}-copy-status`);
+    assert.equal(await copied(), command);
+    assert.equal(await page.locator(`#copy-${name}-command`).isEnabled(), true);
+  }
+  console.log("PASS: real browser clipboard write/readback matches the visible hero and install commands");
 
+  const button = page.locator("#copy-install-command");
+  await button.focus();
+  await page.keyboard.press("Tab");
+  assert.match(await page.evaluate(() => document.activeElement.textContent.trim()), /^Browse the \d+ challenges$/);
+  console.log("PASS: keyboard focus reaches the challenges link after the copy button");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", { configurable: true, value: async () => { throw new DOMException("denied", "NotAllowedError"); } });
+  });
+  await button.click();
+  await page.waitForFunction(() => document.querySelector("#install-copy-status").textContent.includes("copy them manually"));
+  assert.equal(await button.isEnabled(), true);
+  console.log("PASS: simulated clipboard rejection offers manual copying and restores the button");
+
+  await page.goto(`${url}challenges.html`);
   const cards = page.locator(".challenge-card");
   const visibleCards = () => cards.evaluateAll((all) => all.filter((card) => !card.hidden).map((card) => card.dataset.challenge));
   const total = await cards.count();
-  const pages = Math.ceil(total / 5);
+  const pageCount = Math.ceil(total / 5);
   const first = await visibleCards();
   assert.equal(first.length, Math.min(5, total));
-  assert.equal(await page.locator("#catalog-page").innerText(), `Page 1 of ${pages}`);
+  assert.equal(await page.locator("#catalog-page").innerText(), `Page 1 of ${pageCount}`);
   const seen = [...first];
-  for (let p = 2; p <= pages; p++) {
+  for (let p = 2; p <= pageCount; p++) {
     await page.locator("#catalog-next").click();
     const shown = await visibleCards();
     assert.ok(shown.length > 0 && shown.length <= 5);
@@ -66,54 +83,43 @@ try {
   await page.locator('[data-filter="all"]').click();
   console.log(`PASS: the catalog shows five per page; paging reaches all ${total} challenges; filters reset to page one`);
 
-  await button.focus();
-  await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "View skill ↗");
-  console.log("PASS: keyboard focus reaches the skill link after the copy button");
-
-  for (const colorScheme of ["light", "dark"]) {
-    await page.emulateMedia({ colorScheme });
-    for (const width of [320, 375, 1440]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await page.locator("#agent-guide-heading").scrollIntoViewIfNeeded();
-      const overflow = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((element) => {
-        const box = element.getBoundingClientRect();
-        return box.width > 0 && box.right > innerWidth + 1 && getComputedStyle(element).position !== "absolute";
-      }).map((element) => `${element.tagName}.${element.className}`).slice(0, 8));
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${colorScheme} ${width}px overflow: ${overflow.join(", ")}`);
-      assert.equal(await page.locator("#agent-prompt").isVisible(), true);
+  for (const path of ["", "challenges.html", "why.html", "status.html"]) {
+    await page.goto(url + path);
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [320, 375, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const overflow = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && box.right > innerWidth + 1 && getComputedStyle(element).position !== "absolute" && !element.closest(".overflow-x-auto");
+        }).map((element) => `${element.tagName}.${element.className}`).slice(0, 8));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path || "index"} ${colorScheme} ${width}px overflow: ${overflow.join(", ")}`);
+      }
     }
   }
-  console.log("PASS: 320px, 375px, and desktop layouts have no horizontal overflow in either color preference");
-
-  await page.evaluate(() => {
-    Object.defineProperty(navigator.clipboard, "writeText", { configurable: true, value: async () => { throw new DOMException("denied", "NotAllowedError"); } });
-  });
-  await button.click();
-  await page.waitForFunction(() => document.querySelector("#agent-copy-status").textContent.includes("copy it manually"));
-  assert.equal(await button.isEnabled(), true);
-  console.log("PASS: simulated clipboard rejection offers manual copying and restores the button");
+  console.log("PASS: every page holds at 320px, 375px and desktop with no horizontal overflow in either color preference");
 
   const unavailable = await browser.newContext();
   await unavailable.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   const unavailablePage = await unavailable.newPage();
   unavailablePage.on("pageerror", (error) => errors.push(error.message));
   await unavailablePage.goto(url);
-  assert.equal(await unavailablePage.locator("#copy-agent-prompt").isHidden(), true);
-  assert.equal(await unavailablePage.locator("#agent-prompt").innerText(), prompt);
-  console.log("PASS: unavailable clipboard keeps the prompt readable and hides the control");
+  assert.equal(await unavailablePage.locator("#copy-install-command").isHidden(), true);
+  assert.equal(await unavailablePage.locator("#install-command").isVisible(), true);
+  console.log("PASS: unavailable clipboard keeps the commands readable and hides the control");
 
   const noScript = await browser.newContext({ javaScriptEnabled: false });
   const staticPage = await noScript.newPage();
   staticPage.on("pageerror", (error) => errors.push(error.message));
   await staticPage.goto(url);
-  assert.equal(await staticPage.locator("#copy-agent-prompt").isHidden(), true);
-  assert.equal(await staticPage.locator("#agent-prompt").innerText(), prompt);
-  assert.equal(await staticPage.getByRole("link", { name: "View skill" }).isVisible(), true);
+  assert.equal(await staticPage.locator("#copy-hero-command").isHidden(), true);
+  assert.equal(await staticPage.locator("#hero-command").isVisible(), true);
+  assert.equal(await staticPage.getByRole("link", { name: /Browse the \d+ challenges/ }).isVisible(), true);
+  await staticPage.goto(`${url}challenges.html`);
   assert.equal(await staticPage.locator(".challenge-card:visible").count(), await staticPage.locator(".challenge-card").count());
   assert.equal(await staticPage.locator(".catalog-pager").isHidden(), true);
   assert.deepEqual(errors, []);
-  console.log("PASS: no-JavaScript prompt and skill link remain available; no page errors");
+  console.log("PASS: no-JavaScript commands, links and every challenge remain available; no page errors");
 } finally {
   await browser?.close();
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

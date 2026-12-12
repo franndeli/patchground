@@ -1,148 +1,82 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 @import "@fontsource-variable/geist-mono";
 
 @theme {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 
-  /* Type floor: nothing on the page renders below 11px. */
   --text-2xs: 11px;
   --text-2xs--line-height: 1.6;
 
-  --color-ink: #09090b;
-  --color-panel: #111114;
-  --color-panel-2: #16161a;
-  --color-line: #26262c;
-  --color-line-strong: #34343c;
-  --color-fg: #f4f4f6;
-  --color-muted: #a1a1aa;
-  --color-subtle: #8b8b96;
-  --color-patch: #ff784c;
-  --color-patch-soft: #ff9c7e;
-  --color-pass: #7fd68a;
-  --color-fail: #ff7b7b;
-
-  --animate-reveal: reveal 0.35s ease-out both;
-  --animate-ping-3: ping 1s cubic-bezier(0, 0, 0.2, 1) 3;
+  --color-paper: #ffffff;
+  --color-wash: #f3f4f6;
+  --color-line: #e1e3e8;
+  --color-line-strong: #c4c7cf;
+  --color-fg: #0b0c0f;
+  --color-muted: #454a54;
+  --color-subtle: #646a76;
+  --color-faint: #7d828c;
+  --color-patch: #ff6a3d;
+  --color-patch-ink: #b5380d;
+  --color-pass: #86dc92;
+  --color-pass-ink: #166534;
+  --color-fail: #ff9a9a;
+  --color-fail-ink: #b42318;
+  --color-term: #0c0d10;
+  --color-term-raised: #17191e;
+  --color-term-line: #2a2d35;
+  --color-term-fg: #eef0f3;
+  --color-term-muted: #a6abb6;
 }
 
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+@keyframes patch-travel {
+  0% { left: 0; opacity: 1; }
+  90% { opacity: 1; }
+  100% { left: 75%; opacity: 0; }
 }
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(24px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-
-/* A light travelling down a vertical guide line (after Cult UI's stripe-bg-guides). */
-@keyframes guide-fall {
-  from { transform: translateY(-40vh); }
-  to { transform: translateY(140vh); }
-}
-
-/* Border beam (after Cult UI's border-beam-button): a conic highlight sweeping the border. */
-@property --beam-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes beam { to { --beam-angle: 360deg; } }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 88px; color-scheme: dark; }
-  body { @apply bg-ink font-sans text-fg antialiased; font-feature-settings: "ss01", "cv11"; }
-  ::selection { @apply bg-patch text-ink; }
-  :focus-visible { outline: 2px solid #ffb398; outline-offset: 4px; border-radius: 4px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; color-scheme: light; }
+  body { @apply bg-paper font-sans text-fg antialiased; }
+  ::selection { background: var(--color-patch); color: var(--color-fg); }
+  :focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; border-radius: 3px; }
   h1, h2, h3 { text-wrap: balance; }
-  p { text-wrap: pretty; }
+  p, dd, li { text-wrap: pretty; }
   [hidden] { display: none !important; }
+  input[type="search"] { caret-color: var(--color-patch-ink); }
 }
 
-@layer components {
-  /* Watermelon UI bento surface: layered inset highlights instead of a flat border. */
-  .surface {
-    @apply relative overflow-hidden rounded-2xl bg-panel;
-    box-shadow:
-      inset 0 0 2px 2px rgb(255 255 255 / 0.03),
-      inset 0 0 0 1px rgb(255 255 255 / 0.07),
-      0 0 0 1px rgb(0 0 0 / 0.6),
-      0 2px 4px rgb(0 0 0 / 0.4),
-      0 24px 48px -24px rgb(0 0 0 / 0.6);
-  }
+@utility wrap { @apply mx-auto w-[min(1120px,calc(100%-40px))] sm:w-[min(1120px,calc(100%-64px))]; }
+@utility link { @apply underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-patch; }
+@utility btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line-strong bg-paper px-3.5 text-sm font-medium text-fg transition-colors hover:border-fg disabled:cursor-not-allowed disabled:opacity-40; }
+@utility code-chip { @apply whitespace-nowrap rounded-md bg-wash px-1.5 py-0.5 font-mono text-fg; }
+@utility badge { @apply inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-2xs; }
+@utility badge-builtin { @apply badge border-line-strong text-subtle; }
+@utility badge-verified { @apply badge border-pass-ink/30 bg-pass-ink/5 text-pass-ink; }
+@utility page-title { @apply text-[clamp(34px,5vw,60px)] leading-[1.02] font-extrabold tracking-[-0.02em]; }
+@utility section-title { @apply text-[clamp(28px,3.4vw,42px)] leading-[1.05] font-bold tracking-[-0.02em]; }
+@utility rows { @apply divide-y divide-line border-y border-line; }
 
-  /* Pointer spotlight: enhance.js sets --x/--y; without JS the card is simply unlit. */
-  .spotlight::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s;
-    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 0%), rgb(255 120 76 / 0.09), transparent 60%);
-  }
-  .spotlight:hover::before { opacity: 1; }
-
-  .beam { position: relative; }
-  .beam::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(from var(--beam-angle), transparent 0 70%, #ffd2c2 82%, var(--color-patch) 88%, transparent 96%);
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    animation: beam 3.2s linear 3;
-  }
-  .beam:hover::after { animation-iteration-count: infinite; }
-
-  .grid-backdrop {
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
-  }
-  .dot-backdrop {
-    background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
-    background-size: 18px 18px;
-  }
-
-
-
-
-
+.term {
+  @apply bg-term font-mono text-xs leading-[1.7] text-term-muted sm:text-[13px];
+  color-scheme: dark;
 }
+.term ::selection { background: var(--color-patch); color: var(--color-term); }
+.term :focus-visible { outline-color: var(--color-term-fg); }
+.term-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term-line[data-kind="cmd"] { @apply text-term-fg; padding-left: 2ch; text-indent: -2ch; }
+.term-line[data-kind="cmd"]::before { content: "$ "; color: var(--color-patch); }
+.term-line[data-kind="head"] { @apply text-term-fg; }
+.term-line[data-kind="item"] { padding-left: 2ch; text-indent: -2ch; }
+.term-line[data-kind="add"] { @apply text-pass; padding-left: 2ch; text-indent: -2ch; }
+.term-line[data-kind="del"] { @apply text-fail; padding-left: 2ch; text-indent: -2ch; }
+.term-line[data-kind="gap"] { height: 0.85em; }
+.term-line mark { @apply bg-transparent text-pass; }
 
-@utility eyebrow { @apply inline-flex w-fit items-center gap-2 rounded-full border border-line bg-panel/80 px-3 py-1 font-mono text-2xs tracking-[0.14em] text-patch-soft uppercase; box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.04); }
-@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-lg px-4 text-sm font-medium transition duration-200; }
-@utility btn-primary { @apply btn bg-patch text-ink hover:bg-[#ff946e]; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 30px -8px rgb(255 120 76 / 0.6); }
-@utility btn-ghost { @apply btn border border-line-strong bg-panel/70 text-fg hover:border-subtle hover:bg-panel-2; }
-@utility link { @apply font-medium text-patch-soft underline-offset-4 hover:underline; }
-@utility window-bar { @apply flex whitespace-nowrap min-h-10 items-center justify-between gap-3 border-b border-line px-4 py-2 font-mono text-2xs tracking-wide text-subtle; }
-@utility window-dots { @apply flex gap-1.5; & i { @apply block size-2.5 rounded-full bg-line-strong; } }
-@utility window-tag { @apply rounded-md border border-line-strong px-2 py-0.5 uppercase tracking-widest text-muted; }
-@utility code-chip { @apply rounded-md border border-line bg-panel-2 px-1.5 py-0.5 font-mono text-fg; }
-@utility badge { @apply inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-2xs tracking-wide; }
-@utility badge-builtin { @apply badge border-line-strong text-muted; }
-@utility badge-verified { @apply badge border-pass/40 bg-pass/10 text-pass; }
+.command-foot:has(> button[hidden]) { display: none; }
 
-/* Hero terminal: a finite, staggered reveal. */
-.terminal-lines > li { animation: var(--animate-reveal); animation-delay: var(--d, 0s); }
-
-/* Scroll-driven entrance where supported; content is visible everywhere else. */
-@supports (animation-timeline: view()) {
-  .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-}
-
-.hero-rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
-
-.guide-light { animation: guide-fall 9s cubic-bezier(0.4, 0, 0.2, 1) 2; animation-delay: var(--d, 0s); }
+.flow-patch { animation: patch-travel 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s 1 backwards; opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

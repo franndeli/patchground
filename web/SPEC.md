@@ -9,81 +9,74 @@ implements: [patchground-contract-security]
 
 ## Responsibility
 
-The public homepage presents the CLI as the product: open-source, local-first practice on real
-codebases, as the alternative to algorithm-puzzle platforms for practical interviews and day-to-day
-engineering. Agent sessions lead: the visitor writes a plan, their own agent CLI builds it without
-seeing the hidden checks, and the report covers the agent's code, how they planned and how they
-worked. Classic sessions, where the visitor edits the code, are presented as the alternative. Its order is fixed: what it is and the verified-outcomes moment (hero, then a stats
-strip); how it helps you practise (how a session works; the skills you practise as a bento grid
-that also says who it is for; the annotated verified-outcomes report); why it exists, as the
-Compare section (public statements from industry, a comparison with named practice platforms, the
-three principles); the challenge catalog with its packs; installation; and last the
-invitation to publish a pack or contribute. Authoring and community support the
-product; they never lead. The annotated report mirrors the sections of `patchground-report` and
-states facts, never judgements such as "weakened": three separate parts (verified checks, the
-four-criterion thinking rubric with met / not met / not observed, and process signals with
-integrity evidence), never one score.
+The public site presents the CLI as the product for one visitor: a developer deciding, in a few
+seconds, whether to install it. The landing tells one story, "Code got cheap. Judgement didn't.":
+writing code is no longer the scarce skill, so Patchground is where you practise planning a fix for
+a real bug, directing your own AI agent, and letting sealed tests decide if it works.
 
-The hero is a layered scene: an editor window showing `PLAN.md` behind the animated terminal of an
-agent session (`start --agent`, `prompt`, `check`, `diff`, `submit`), with two floating facts
-(checks run in Docker, your agent with your login), over a CSS-only
-glow, grid and guide lines. Below it a stats strip is generated from the catalog (counts of challenges,
-languages, kinds of work and timeboxed hours) so it can never go stale. Catalog rows carry a
-language/type tile and a three-segment difficulty bar. Everything is inline SVG or CSS; no images.
+The landing has four parts and nothing else, in this order:
 
-The look is dark and terminal-native around the orange patch, set in self-hosted Geist Sans and
-Geist Mono. Its components follow Watermelon UI's layered bento surfaces and Cult UI's texture
-card, border beam and background guides, ported to `.astro` + Tailwind rather than installed.
-Motion is CSS: a finite hero reveal, scroll-driven entrances where the browser supports them, a
-border beam that sweeps three times (and loops only while hovered), and hover states. Nothing
-moves forever on its own.
+1. **Hero**: the headline, one sentence that says what the CLI is, the install and start commands,
+   and the flow in four steps (you write the plan, your agent writes the code, sealed tests decide,
+   the report shows how you thought and worked).
+2. **One real session**: the abridged output of a real agent session, from `pgnd start` to the
+   three-part report printed by `pgnd submit`. It is recorded CLI output, not an illustration; lines
+   may be omitted but never reworded, and the tests check its wording against the report renderer.
+   It gives away the fix of the warm-up challenge it was recorded on, so the commands on the page
+   start a different challenge.
+3. **Why it is fair**: the hidden tests are sealed, no LLM grades you, and it is practice, not a
+   proctored exam.
+4. **Install**: the setup commands, what you need, what it costs, the release status, and a link
+   to the optional guide skill for the visitor's own AI assistant (which explains the CLI and does
+   not solve the challenge unless asked).
 
-The brand is a geometric mark: a square with its missing corner set back in ("the patch"). It is
-inline SVG in every page header and footer, and the same shape is the favicon. Illustrations are
-decorative inline SVG (`aria-hidden`) in the same flat style, with colours from the CSS palette.
+Everything else lives off the landing: the challenge catalog, packs and "publish your pack" on
+`challenges.html`; the sourced public statements and the dated platform comparison on `why.html`;
+the registry results on `status.html`; guides in the repository. The landing carries no feature
+lists, statistics, testimonials or marketing sections.
 
-The page states only what the CLI does today. The stable release installs from PyPI
-(`uv tool install patchground`, curated challenges bundled, classic sessions). Agent sessions are on
-an unreleased branch, so the install block uses the development install
-(`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`) until the next
-release; when that release ships, the block returns to PyPI. Pinned pack installation by source is
-implemented; registry-name installation and the publish helper are planned. The hero terminal and the annotated report are labelled
-illustrations; examples
-drafted with an agent are marked AI-generated; the CLI has no built-in AI and never calls a model or
-asks for an API key: agent sessions launch the visitor's own agent CLI, and the page never promises
-more. Sealed hidden checks and probe scans are described as evidence for practice, not proctoring,
-and thinking capture as opt-in and local; difficulty is "not yet human-rated". No fabricated
-users, metrics, testimonials or results.
+The page states only what the CLI does today. Agent sessions are on an unreleased branch, so the
+commands use the development install (`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`)
+until the next release, and the page says so and names the stable PyPI install with its classic
+sessions; when that release ships, `src/lib/site.mjs` returns to PyPI. The page names the agent
+CLIs an agent session can launch and says which one has been tested end to end. The CLI has no
+built-in AI and never calls a model or asks for an API key; sealed tests and probe scans are
+described as evidence for practice, never as proctoring; the report is three separate parts and
+never a score; difficulty is "not yet human-rated". No fabricated users, metrics, testimonials or
+results: every number on the landing comes from the recorded session or the generated catalog.
+Pinned pack installation by source is implemented; registry-name installation and the publish
+helper are marked as planned.
 
-The installation section also offers an optional guide skill for the visitor's own AI assistant.
-A visible, copyable prompt links to the repository skill and asks the assistant to get permission
-before installing or changing files, and not solve the challenge unless asked. Skill and installation
-links remain usable without JavaScript. This path supplements the manual CLI setup, not built-in AI;
-the page states that the external assistant's permissions and data-sharing settings still apply.
-
-Quotes in the Compare section are public statements, never testimonials: verbatim, with an
-ellipsis marking every cut, attributed with the role the person held at the time, dated, linked to
-the source, and labelled as not endorsing Patchground. The platform comparison states only facts
-taken from each vendor's public pages, lists those pages, and carries the date they were checked;
-it names alternatives worth using rather than disparaging them. Quotes, rows and sources live in
+Quotes on `why.html` are public statements, never testimonials: verbatim, with an ellipsis marking
+every cut, attributed with the role the person held at the time, dated, linked to the source, and
+labelled as not endorsing Patchground. The platform comparison states only facts taken from each
+vendor's public pages, lists those pages, and carries the date they were checked; it names
+alternatives worth using rather than disparaging them. Quotes, rows and sources live in
 `src/lib/compare.mjs` so they are reviewed as data, and the tests require a source and date for each.
+
+The look is light and typographic: black type on white in self-hosted Bricolage Grotesque, with
+dark terminal blocks in Geist Mono for commands and recorded output, and the orange patch reserved
+for the brand mark and for the visitor's own part of the flow. The headline carries the story in
+its weight: "Code got cheap." is set light and grey, "Judgement didn't." heavy and black. The brand
+is a geometric mark, a square with its missing corner set back in ("the patch"), inline in every
+page header and footer and as the favicon. Everything is inline SVG or CSS; no images.
 
 ## Boundary
 
-`web/` is an Astro project independent of the Python package. Astro, Tailwind CSS and the Geist
-font packages are build-time dependencies (locked in `package-lock.json`); the output has no
-runtime dependencies: static HTML/CSS, bundled font files and small progressive-enhancement
-JavaScript (facet filtering, search, paging, pack sorting, copy-to-clipboard, a pointer spotlight). No
-React or other client framework. Everything is readable and navigable without JavaScript. No
-remote fonts, scripts, images, analytics or browser storage. The build output is only the two
-pages, `catalog.json`, the favicon and hashed CSS/JS/font assets; it never publishes sources or
-tests.
+`web/` is an Astro project independent of the Python package. Astro, Tailwind CSS and the font
+packages are build-time dependencies (locked in `package-lock.json`); the output has no runtime
+dependencies: static HTML/CSS, bundled font files and small progressive-enhancement JavaScript
+(copy-to-clipboard on the landing; facet filtering, search, paging and pack sorting on the
+challenges page). No React or other client framework. Everything is readable and navigable without
+JavaScript. No remote fonts, scripts, images, analytics or browser storage. The build output is
+only the four pages, `catalog.json`, the favicon and hashed CSS/JS/font assets; it never publishes
+sources or tests.
 `patchground-architecture` owns the public-site data boundary; `patchground-contract-security`
 owns the privacy constraints.
 
 ## Catalog generation
 
-The catalog section, the packs section, the stats strip, `catalog.json` and `status.html` are
+The challenges page, the challenge count on the landing, `catalog.json` and `status.html` are
 rendered at build time by `src/lib/catalog.mjs` and the Astro pages from two inputs: `examples/*/challenge.yaml` (the built-in pack) and
 `registry/index.json` / `status.json` (community packs verified by `patchground-registry`). Those
 are the only places the site touches challenge data. Cards show a pack chip and a *built-in* or
@@ -92,7 +85,7 @@ are the only places the site touches challenge data. Cards show a pack chip and 
 generated HTML. With JavaScript the challenge list shows five rows per page with Previous/Next and a
 "Page x of y" label; filters and search act on the whole catalog and return to page one, and the
 pager hides when the matches fit on one page. Without JavaScript every challenge is listed. Every
-challenge count on the page is generated; a test rejects a hardcoded count in the landing copy. With no community pack the sections render an explicit empty state. A *Publish
+challenge count on the site is generated; a test rejects a hardcoded count in the page copy. With no community pack the sections render an explicit empty state. A *Publish
 your pack* section describes the publish-and-appear steps and marks the CLI helpers as planned. For examples the script
 reads an explicit allowlist of public fields (id, title, summary, type, languages, tags, difficulty,
 timebox, provenance) and never opens `workspace/`, `checks/`, `solution/` or `debrief/`, so
@@ -109,13 +102,11 @@ status page or plain text) and host counts are coerced to non-negative integers.
 ## Interaction and accessibility
 
 Filters and pager buttons are native buttons with pressed or disabled state and an announced live
-count and page label. Copy uses the visible
-command or agent-prompt block, reports success only after the clipboard resolves, offers manual copying on
-rejection, and hides itself when the clipboard is unavailable. A type scale with an 11px floor,
-visible focus, a skip link, live regions and reduced-motion styling apply throughout; the hero
-terminal reveal is finite and shows all lines at once under `prefers-reduced-motion`, which also
-switches off every other animation. Layouts hold from 320px up with no horizontal scrolling.
-Report illustration values stack beneath their labels on narrow screens rather than forcing fixed
-columns wider than the viewport. A test-only Playwright smoke checks the real clipboard round trip,
-keyboard navigation, responsive widths, and the no-JavaScript/manual-copy paths; it ships no browser
-runtime dependency to visitors.
+count and page label. Copy uses the visible command block, reports success only after the clipboard
+resolves, offers manual copying on rejection, and hides itself when the clipboard is unavailable. A
+type scale with an 11px floor, visible focus, a skip link, live regions and reduced-motion styling
+apply throughout. The only motion is one finite pass of the patch along the hero flow, which is off
+under `prefers-reduced-motion`. Layouts hold from 320px up with no horizontal scrolling; recorded
+output wraps instead of scrolling. A test-only Playwright smoke checks the real clipboard round
+trip, keyboard navigation, responsive widths on every page, and the no-JavaScript paths; it ships no
+browser runtime dependency to visitors.
