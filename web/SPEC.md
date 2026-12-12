@@ -11,17 +11,22 @@ implements: [patchground-contract-security]
 
 The public homepage presents the CLI as the product: open-source, local-first practice on real
 codebases, as the alternative to algorithm-puzzle platforms for practical interviews and day-to-day
-engineering. Its order is fixed: what it is and the verified-outcomes moment (hero, then a stats
+engineering. Agent sessions lead: the visitor writes a plan, their own agent CLI builds it without
+seeing the hidden checks, and the report covers the agent's code, how they planned and how they
+worked. Classic sessions, where the visitor edits the code, are presented as the alternative. Its order is fixed: what it is and the verified-outcomes moment (hero, then a stats
 strip); how it helps you practise (how a session works; the skills you practise as a bento grid
 that also says who it is for; the annotated verified-outcomes report); why it exists, as the
 Compare section (public statements from industry, a comparison with named practice platforms, the
 three principles); the challenge catalog with its packs; installation; and last the
 invitation to publish a pack or contribute. Authoring and community support the
 product; they never lead. The annotated report mirrors the sections of `patchground-report` and
-states facts, never judgements such as "weakened".
+states facts, never judgements such as "weakened": three separate parts (verified checks, the
+four-criterion thinking rubric with met / not met / not observed, and process signals with
+integrity evidence), never one score.
 
-The hero is a layered scene: an editor window showing the fix as a diff behind the animated
-terminal, with two floating facts (checks run in Docker, Git state untouched), over a CSS-only
+The hero is a layered scene: an editor window showing `PLAN.md` behind the animated terminal of an
+agent session (`start --agent`, `prompt`, `check`, `diff`, `submit`), with two floating facts
+(checks run in Docker, your agent with your login), over a CSS-only
 glow, grid and guide lines. Below it a stats strip is generated from the catalog (counts of challenges,
 languages, kinds of work and timeboxed hours) so it can never go stale. Catalog rows carry a
 language/type tile and a three-segment difficulty bar. Everything is inline SVG or CSS; no images.
@@ -37,12 +42,17 @@ The brand is a geometric mark: a square with its missing corner set back in ("th
 inline SVG in every page header and footer, and the same shape is the favicon. Illustrations are
 decorative inline SVG (`aria-hidden`) in the same flat style, with colours from the CSS palette.
 
-The page states only what the CLI does today. Install is from PyPI
-(`uv tool install patchground`, curated challenges bundled). Pinned pack installation by source is
+The page states only what the CLI does today. The stable release installs from PyPI
+(`uv tool install patchground`, curated challenges bundled, classic sessions). Agent sessions are on
+an unreleased branch, so the install block uses the development install
+(`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`) until the next
+release; when that release ships, the block returns to PyPI. Pinned pack installation by source is
 implemented; registry-name installation and the publish helper are planned. The hero terminal and the annotated report are labelled
 illustrations; examples
-drafted with an agent are marked AI-generated; the CLI has no built-in AI in this release, so the
-page never promises one; difficulty is "not yet human-rated". No fabricated
+drafted with an agent are marked AI-generated; the CLI has no built-in AI and never calls a model or
+asks for an API key: agent sessions launch the visitor's own agent CLI, and the page never promises
+more. Sealed hidden checks and probe scans are described as evidence for practice, not proctoring,
+and thinking capture as opt-in and local; difficulty is "not yet human-rated". No fabricated
 users, metrics, testimonials or results.
 
 The installation section also offers an optional guide skill for the visitor's own AI assistant.

@@ -113,6 +113,26 @@ test("claims stay within what the CLI does today", () => {
   assert.ok(!/\/Users\/|\/home\/|sk-[A-Za-z0-9]{20}|checks\/hidden|reference\.patch/.test(html + statusHtml + css + script), String(/\/Users\/|\/home\/|sk-[A-Za-z0-9]{20}|checks\/hidden|reference\.patch/));
 });
 
+test("agent sessions lead: the hero, the steps, the report and install show the bring-your-own-agent flow", () => {
+  const hero = html.match(/<section class="hero[\s\S]*?<\/section>/)[0];
+  assert.match(hero, /pgnd start duplicate-charges-on-retry --agent claude --record-thinking[\s\S]*pgnd prompt[\s\S]*pgnd check[\s\S]*pgnd diff[\s\S]*pgnd submit/);
+  assert.match(text(hero), /Verified checks[\s\S]*How you thought[\s\S]*How you worked/);
+  const report = html.match(/class="report-sheet[\s\S]*?<\/footer>/)[0];
+  assert.match(text(report), /Verified checks[\s\S]*How you thought[\s\S]*How you worked[\s\S]*no overall score/);
+  for (const criterion of ["Plan before first prompt", "Plan complete", "Plan names touched files", "Agent wrote the code"]) assert.ok(report.includes(criterion), criterion);
+  const page = text(html);
+  assert.match(page, /not observed/);
+  assert.match(page, /No LLM judge/);
+  assert.match(page, /evidence for practice, not proctoring/);
+  assert.match(page, /never uploaded/);
+  assert.match(page, /Claude Code, Codex CLI, Gemini CLI, Cursor CLI or pi/);
+  assert.match(page, /classic session/);
+  const install = html.match(/<code id="install-command">([^<]+)<\/code>/)[1];
+  assert.match(install, /^uv tool install git\+https:\/\/github\.com\/franndeli\/patchground@feat\/ai-native$/m);
+  assert.match(install, /--agent claude/);
+  assert.ok(!/fix it yourself|Fix it yourself/.test(page), "agent sessions lead; editing by hand is the classic alternative");
+});
+
 test("the install section offers an optional agent guide with a visible, consent-aware prompt", () => {
   const install = html.match(/<section[^>]*id="install"[\s\S]*?<\/section>/)[0];
   const prompt = install.match(/<p[^>]*id="agent-prompt"[^>]*>([^<]+)<\/p>/)[1];

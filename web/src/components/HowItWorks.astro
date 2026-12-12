@@ -2,16 +2,16 @@
 import SectionHeading from "./SectionHeading.astro";
 
 const steps = [
-  { n: "01", cmd: "pgnd start", title: "Pick up a ticket", text: "A real repository with a bug report or feature request, in a fresh workspace. The tests that decide the outcome stay hidden." },
-  { n: "02", cmd: "your editor", title: "Find it and fix it", text: "Read code you did not write, reproduce the problem and change it. Use your own editor and AI agent, or work without one." },
-  { n: "03", cmd: "pgnd check", title: "Check as you go", text: "Run the checks in Docker as often as you need. Red turns green only when the behaviour is actually right." },
-  { n: "04", cmd: "pgnd submit", title: "Get verified outcomes", text: "Your work is frozen into a report: what passed, whether your test proves the fix and where your diff landed." },
+  { n: "01", cmd: "pgnd start --agent", title: "Pick up a ticket", text: "A real repository with a bug report or feature request, and the agent you already use: Claude Code, Codex CLI, Gemini CLI, Cursor CLI or pi. The hidden checks are sealed away from it." },
+  { n: "02", cmd: "PLAN.md", title: "Write the plan", text: "In your editor, write the problem, your approach, the steps in pseudocode and how you will verify it. This is where your thinking shows." },
+  { n: "03", cmd: "pgnd prompt", title: "Your agent builds it", text: "Patchground runs your agent CLI headless with your own login. No API key, no extra cost, and Patchground never calls a model itself." },
+  { n: "04", cmd: "pgnd check · diff · submit", title: "Check, review, submit", text: "Hidden checks run in Docker on the agent's code. Review what it changed, then submit for a report in three separate parts." },
 ];
 ---
 <section class="how-section mx-auto w-[min(1200px,calc(100%-40px))] py-20 lg:py-28" id="how" aria-labelledby="how-heading">
   <SectionHeading eyebrow="How it works" id="how-heading">
-    <Fragment slot="title">One ticket.<br>Four commands.</Fragment>
-    A session goes the way real work does: pick up a ticket, dig into a codebase you have never seen, prove the fix holds and get a record of what you actually did.
+    <Fragment slot="title">You plan.<br>Your agent builds.</Fragment>
+    An agent session goes the way work with an agent does today: understand a codebase you have never seen, plan the change, let your agent build it, then prove it holds and review what it did. Prefer to edit the code yourself? Start without <code class="code-chip">--agent</code> for a classic session.
   </SectionHeading>
 
   <ol class="flow relative grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -27,24 +27,23 @@ const steps = [
             </div>
           )}
           {i === 1 && (
-            <div class="w-[82%] font-mono text-2xs leading-5">
-              <div class="rounded-t-md bg-fail/10 px-2 text-fail transition-opacity duration-500 group-hover:opacity-40">- key = attempt.id</div>
-              <div class="rounded-b-md bg-pass/10 px-2 text-pass">+ key = order.payment_id</div>
-              <div class="mt-2 flex items-center gap-2 text-subtle"><span class="h-px flex-1 bg-line-strong"></span>2 files changed</div>
-            </div>
-          )}
-          {i === 2 && (
-            <div class="grid grid-cols-7 gap-1.5">
-              {Array.from({ length: 14 }, (_, k) => (
-                <span class:list={["size-4 rounded-[4px] transition-colors duration-300", k % 7 >= 5 ? "bg-fail/70 group-hover:bg-pass/80" : "bg-pass/60"]} style={`transition-delay:${(k % 7) * 60}ms`}></span>
+            <div class="w-[82%] rounded-lg border border-line-strong bg-panel p-3 font-mono text-2xs leading-5 text-muted shadow-lg transition duration-500 group-hover:-translate-y-1">
+              {["## Problem", "## Approach", "## Steps", "## Verify"].map((heading) => (
+                <div class="flex items-center gap-2"><span class="text-patch-soft">{heading}</span><span class="h-1.5 flex-1 rounded bg-line-strong"></span></div>
               ))}
             </div>
           )}
+          {i === 2 && (
+            <div class="w-[82%] font-mono text-2xs leading-5">
+              <div class="rounded-t-md bg-fail/10 px-2 text-fail transition-opacity duration-500 group-hover:opacity-40">- key = attempt.id</div>
+              <div class="rounded-b-md bg-pass/10 px-2 text-pass">+ key = order.payment_id</div>
+              <div class="mt-2 flex items-center gap-2 text-subtle"><span class="h-px flex-1 bg-line-strong"></span>written by your agent</div>
+            </div>
+          )}
           {i === 3 && (
-            <div class="w-[74%] rounded-lg border border-patch/30 bg-patch/[0.05] p-3 transition duration-500 group-hover:scale-[1.03]">
-              <span class="font-mono text-2xs tracking-widest text-patch-soft uppercase">Verified outcomes</span>
-              {["14 / 14", "fails → passes", "src/payments/"].map((v) => (
-                <div class="mt-1.5 flex justify-between border-t border-line pt-1.5 font-mono text-2xs"><span class="h-1.5 w-10 self-center rounded bg-line-strong"></span><span class="text-pass">{v}</span></div>
+            <div class="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: 14 }, (_, k) => (
+                <span class:list={["size-4 rounded-[4px] transition-colors duration-300", k % 7 >= 5 ? "bg-fail/70 group-hover:bg-pass/80" : "bg-pass/60"]} style={`transition-delay:${(k % 7) * 60}ms`}></span>
               ))}
             </div>
           )}
