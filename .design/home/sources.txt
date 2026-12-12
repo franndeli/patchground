@@ -1,0 +1,10 @@
+## Sources
+
+Shared by all three home studies and the landing. Inspected registry source and live Chromium pages at 1440 and 390. Adapted patterns to native Astro and CSS; no third-party runtime or graphics.
+
+- Header / footer — https://ui.shadcn.com/r/styles/new-york-v4/navigation-menu.json (flex list, items and trigger spacing) + https://bun.sh/ (14px links, 200ms transition). Keep the compact direct links with larger hit areas; reject dropdowns for four destinations.
+- Hero — https://magicui.design/r/line-shadow-text.json (inline text layer, 0.04em offset and animated hatch) + https://bun.sh/ (76/48px headline with a colour change). Isolate the decisive clause in solid Patch orange at poster scale; reject the animated duplicate and Bun’s background swirl so the words lead.
+- Four steps — https://ui.shadcn.com/r/styles/new-york-v4/separator.json (decorative one-pixel axis swap) + https://zed.dev/ (fine grid around real tools). Connect command labels with one responsive line and a single passing patch; reject the separate feature boxes on https://starship.rs/.
+- Commands / Copy, also in Try it — https://ui.shadcn.com/r/styles/new-york-v4/button.json (inline-flex icon gap, ring, disabled states) + https://cli.github.com/ (solid action attached to install). Use an orange native button, visible focus and live status; reject the package dropdown for a single branch install.
+- Recorded session — https://magicui.design/r/terminal.json (header, pre/code rows, in-view sequence) + https://cli.github.com/ (command to output). Use one static wrapping transcript, identifying the actual challenge in place of traffic lights. Reject simulated typing and the height cap so evidence is readable immediately.
+- Fairness and setup details — https://ui.shadcn.com/r/styles/new-york-v4/item.json (group, separator, wrapping content) + https://neovim.io/ (compact headings and lists, 17.6/16px body). Pair claims with limitations in ruled definition lists; reject Starship’s equal rounded feature tiles.

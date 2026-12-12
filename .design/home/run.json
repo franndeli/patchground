@@ -1,0 +1,39 @@
+{
+  "mode": "persuade",
+  "expression": "mix",
+  "world": "keep",
+  "freshAir": false,
+  "brief": {
+    "who": "Developers practising decisions they still own when an agent writes code",
+    "action": "Copy the commands and start a local challenge",
+    "idea": "Code got cheap. Judgement didn’t. Show the plan, the agent, the sealed checks and the report in one recorded session."
+  },
+  "references": [
+    {"url":"https://bun.sh/", "screenshot":".design/home/refs/bun.jpg", "take":"Use a large flat accent in the headline and put real commands in reach, without mascot art."},
+    {"url":"https://cli.github.com/", "screenshot":".design/home/refs/cli.jpg", "take":"Make Copy the unmistakable action on the command itself, followed by terminal evidence."},
+    {"url":"https://starship.rs/", "screenshot":".design/home/refs/starship.jpg", "avoid":"Centred wordmark and feature tiles that defer the actual terminal."}
+  ],
+  "pick": {
+    "option": "field",
+    "why": "Unattended choice, delegated by the owner: a recognisable patch at a glance and enough space for both commands. Rail shrank the headline; offset stranded the introduction in the middle."
+  },
+  "metrics": {"minutes": 0, "rejectionRounds": 0, "imageSpend": "0 USD"},
+  "previewBase": "Load each study stylesheet after the home build from adfb801. The studies share sources.txt.",
+  "options": [
+    {
+      "name": "rail",
+      "screenshots": {"desktop":".design/home/studies/rail-desktop.jpg", "mobile":".design/home/studies/rail-mobile.jpg"},
+      "sources": [".design/home/studies/rail.css"]
+    },
+    {
+      "name": "offset",
+      "screenshots": {"desktop":".design/home/studies/offset-desktop.jpg", "mobile":".design/home/studies/offset-mobile.jpg"},
+      "sources": [".design/home/studies/offset.css"]
+    },
+    {
+      "name": "field",
+      "screenshots": {"desktop":".design/home/studies/field-desktop.jpg", "mobile":".design/home/studies/field-mobile.jpg"},
+      "sources": [".design/home/studies/field.css"]
+    }
+  ]
+}
