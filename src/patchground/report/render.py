@@ -71,7 +71,8 @@ def _agent_lines(agent: AgentEvidence) -> list[str]:
         f"- Hidden checks sealed in a container image, outside the session folder: "
         f"{_yes(integrity.hidden_checks_sealed)}.",
         f"- Canary observed: {_yes(integrity.canary_observed)}.",
-        f"- References to sealed locations in {integrity.transcripts_scanned} agent transcript(s): "
+        f"- Paths or commands pointing at sealed locations, in "
+        f"{integrity.transcripts_scanned} agent transcript(s): "
         f"{_counts(integrity.sealed_references)}; in your prompts and plan: "
         f"{_counts(integrity.user_sealed_references)}; in the final code: "
         f"{_counts(integrity.workspace_sealed_references)}.",

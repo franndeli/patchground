@@ -159,8 +159,8 @@ def _plan_locates_change(
     return _criterion(
         "plan_locates_change",
         "met" if met else "not_met",
-        f"{source} named {len(named)} workspace file(s); {len(hits)} of them changed, "
-        f"out of {len(changed)} changed code file(s)",
+        f"{source} named {len(named)} workspace file(s) and {len(hits)} of those changed; "
+        f"the change touched {len(changed)} code file(s)",
     )
 
 

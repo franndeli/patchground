@@ -63,6 +63,8 @@ def _human(console: Console, result: Result) -> None:
         if result.pack is not None:
             console.print(Text(f"unofficial pack: {result.pack.name} @ {result.pack.commit}"))
         console.print(Text(str(result.workspace)))
+        if result.agent is not None:
+            _agent_notes(console, result)
         if result.history is not None:
             _history(console, result.history)
         console.print(Text(result.ticket))
@@ -74,7 +76,11 @@ def _human(console: Console, result: Result) -> None:
             console.print(Text("  pgnd check     run the checks, including hidden ones"))
             console.print(Text("  pgnd hint      reveal the next authored hint"))
             console.print(Text("  pgnd submit    finish with a verified-outcomes report"))
-        console.print(Text("Outside the workspace, add --session " + str(result.session) + "."))
+        console.print(
+            Text(
+                "Running a command from another folder? Add --session " + str(result.session) + "."
+            )
+        )
     elif isinstance(result, ResetResult):
         console.print(Text(f"reset {result.challenge_id}; timer and history preserved"))
     elif isinstance(result, SessionStatus):
@@ -113,6 +119,9 @@ def _agent_next_steps(console: Console, result: StartedSession) -> None:
     console.print(Text("  pgnd check      hidden checks on the agent's code"))
     console.print(Text("  pgnd diff       review what the agent changed"))
     console.print(Text("  pgnd submit     verified checks, thinking rubric, process signals"))
+
+
+def _agent_notes(console: Console, result: StartedSession) -> None:
     console.print(
         Text(
             f"Agent session with {result.agent}. The ticket is not in the workspace: tell your "

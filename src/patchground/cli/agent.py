@@ -44,13 +44,13 @@ def _receipt(console: Console, receipt: PromptReceipt) -> None:
         Text(f"prompt {receipt.index}: agent {status} in {receipt.duration_seconds:.0f}s")
     )
     integrity = receipt.integrity
-    if integrity.canary or integrity.references or integrity.agent_hidden_identifiers:
-        console.print(
-            Text(
-                "recorded: the agent output referenced sealed locations or hidden-check names",
-                style="yellow",
-            )
-        )
+    for seen, message in (
+        (integrity.canary, "the canary token from the sealed-checks notice appeared"),
+        (bool(integrity.references), "the agent output mentioned sealed locations"),
+        (bool(integrity.agent_hidden_identifiers), "the agent output named hidden checks"),
+    ):
+        if seen:
+            console.print(Text(f"recorded: {message}", style="yellow"))
     if integrity.user_hidden_identifiers or integrity.user_references:
         console.print(
             Text(
