@@ -53,15 +53,8 @@ html:has(.landing) {
 .landing .site-header { column-gap: 0.75rem; }
 .landing .main-nav a, .landing .site-footer a { padding-block: 0.75rem; }
 .landing .term { border: 1px solid var(--color-term-line); }
-.landing .install h2 { color: var(--color-patch); }
 .landing .link { text-decoration-color: var(--color-patch); }
 .landing .link:hover { color: var(--color-patch-ink); }
-
-@keyframes patch-travel {
-  0% { left: 0; opacity: 1; }
-  90% { opacity: 1; }
-  100% { left: 75%; opacity: 0; }
-}
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 24px; color-scheme: light; }
@@ -103,8 +96,6 @@ html:has(.landing) {
 
 .command-foot:has([role="status"]:not(:empty)) .command-note { display: none; }
 .command-foot [role="status"]:not(:empty) { flex: 1 1 6rem; }
-
-.flow-patch { animation: patch-travel 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s 1 backwards; opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -1,37 +1,119 @@
 ---
-import CommandBlock from "./CommandBlock.astro";
-import PatchField from "./PatchField.astro";
-import { INSTALL, START } from "../lib/site.mjs";
-
-const flow = [
-  { who: "You", does: "write the plan.", token: "PLAN.md" },
-  { who: "Your agent", does: "writes the code.", token: "pgnd prompt" },
-  { who: "Sealed tests", does: "decide if it works.", token: "pgnd check" },
-  { who: "The report", does: "shows how you thought and worked.", token: "pgnd submit" },
-];
+import Arrow from "./Arrow.astro";
+import { REPO } from "../lib/catalog.mjs";
 ---
-<section class="hero wrap pt-6 pb-16 sm:pt-14 lg:pb-24" aria-labelledby="hero-heading">
-  <div class="grid items-center gap-5 md:grid-cols-[1fr_27%] md:gap-10">
-    <PatchField />
-    <h1 id="hero-heading" class="text-[min(10.5vw,6rem)] leading-none tracking-[-0.025em] md:text-[min(7.5vw,6rem)]">
-      <span class="block font-light">Code got cheap.</span>
-      <span class="block font-extrabold text-patch">Judgement didn’t.</span>
-    </h1>
+<section class="demo wrap" id="session" aria-labelledby="hero-heading">
+  <div class="problem">
+    <h1 id="hero-heading"><b>25 chairs.</b><br /><span>5 missing.</span></h1>
+    <p>Practise fixing bugs with your AI. You plan the fix. Your agent writes the code. Patchground’s local CLI runs tests hidden from the agent’s workspace.</p>
   </div>
-
-  <div class="mt-6 grid gap-6 sm:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:items-center lg:gap-14">
-    <p class="hero-lead max-w-[34ch] text-[clamp(19px,1.55vw,22px)] leading-[1.4] text-balance text-muted lg:max-w-none">Practise on real bugs with a free, open-source CLI: you plan the fix, your own AI agent writes the code, and sealed tests decide if it works.</p>
-    <CommandBlock name="hero" lines={[INSTALL, START]} label="Copy the install and start commands" />
-  </div>
-
-  <ol class="flow relative mt-10 grid lg:mt-16 lg:grid-cols-4" aria-label="How a session flows">
-    <li class="flow-patch pointer-events-none absolute -top-[5px] left-0 hidden size-[11px] bg-patch lg:block" aria-hidden="true"></li>
-    {flow.map((step, i) => (
-      <li class:list={["relative border-l pb-5 pl-6 last:pb-0 lg:border-t lg:border-l-0 lg:pt-6 lg:pr-6 lg:pb-0 lg:pl-0", i === flow.length - 1 ? "border-transparent" : "border-line-strong"]}>
-        <span class:list={["absolute top-0 -left-[6px] size-[11px] lg:-top-[6px] lg:left-0", i === 0 ? "bg-patch" : "bg-fg"]} aria-hidden="true"></span>
-        <code class="block -translate-y-1 font-mono text-[13px] text-patch-ink lg:translate-y-0">{step.token}</code>
-        <p class="mt-1 text-lg leading-snug text-muted lg:mt-2 lg:text-xl"><strong class="font-bold text-fg">{step.who}</strong> {step.does}</p>
-      </li>
+  <figure>
+    <figcaption><a href={`${REPO}/blob/main/examples/pagination-last-page/TICKET.md`}>Search: “chair” <span class="sr-only">— read the ticket on GitHub</span><Arrow out /></a><span>10 per page</span></figcaption>
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <g id="chair" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M9 29 6 53m23-23 4 22M16 28l-1 16m24-20 3 19" stroke-width="3" fill="none" />
+          <path d="M10 24 7 6Q7 3 11 3L34 1Q38 1 38 5L39 19Q39 21 36 21L13 24ZM9 29l13-5 17-2 2 3-11 7-20 1Z" />
+        </g>
+      </defs>
+    </svg>
+    {[10,10,5].map((count,i) => (
+      <div class="results" aria-hidden="true">
+        <span>{i+1}</span>
+        {Array.from({length:count}, () => <svg viewBox="0 0 48 56" aria-hidden="true"><use href="#chair" /></svg>)}
+      </div>
     ))}
-  </ol>
+    <p id="symptom">Page 3 is missing. Shoppers can only reach 20 chairs.</p>
+  </figure>
+  <figure id="lamps" hidden>
+    <figcaption>Visible test: “lamp” <span>10 per page</span></figcaption>
+    <svg width="0" height="0" aria-hidden="true"><path id="lamp" d="M12 5h24l7 24H5zm10 27h4v14h9v4H13v-4h9z" /></svg>
+    {Array.from({ length: 4 }, (_, i) => (
+      <div class="results" aria-hidden="true">
+        <span>{i + 1}</span>
+        {Array.from({ length: 10 }, () => <svg viewBox="0 0 48 56" aria-hidden="true"><use href="#lamp" /></svg>)}
+      </div>
+    ))}
+    <p id="empty">Page 5 is empty</p>
+  </figure>
+  <div class="lesson">
+    <form hidden>
+      <fieldset>
+        <legend>What should your AI change?</legend>
+        <label><input type="radio" name="plan" value="extra" checked /> Always add one more page.</label>
+        <label><input type="radio" name="plan" value="partial" /> Round up only for a partial page.</label>
+      </fieldset>
+      <div role="status" aria-atomic="true">
+        <div id="patch" hidden>
+          <h2>Your AI changed the page count</h2>
+          <code aria-hidden="true">− count // 10</code>
+          <code id="change" aria-hidden="true"></code>
+          <p id="change-text" class="sr-only"></p>
+          <p>All 25 chairs show up. What if the last page is full?</p>
+        </div>
+        <div id="verdict" hidden>
+          <h2 id="outcome"></h2>
+          <p>All 25 chairs are back.</p>
+          <p id="edge"></p>
+        </div>
+      </div>
+      <button type="submit"><span>Send plan to AI</span><Arrow /></button>
+      <small>Simulation of a real bug · No live AI or Docker</small>
+    </form>
+    <noscript>Count the partial page: round up, so 25 chairs make 3 pages. “Always add one more page” also brings the chairs back, but the visible lamp test catches it: 40 lamps fill exactly 4 pages, and that plan adds an empty fifth.</noscript>
+  </div>
 </section>
+<style>
+  .demo { display:grid; grid-template-areas:'problem board' 'lesson board'; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: 2.5rem 7%; padding-block: clamp(3rem,7vh,6rem) 5rem; }
+  .problem { grid-area:problem; }
+  h1 { font-size:clamp(3.75rem,7.1vw,6rem); font-weight:800; letter-spacing:-.025em; line-height:.94; }
+  h1 b { font-weight:inherit; }
+  h1 span, figcaption a:hover { color:var(--color-patch); }
+  p { color:var(--color-muted); line-height:1.45; }
+  .problem p { font-size:clamp(1.125rem,1.5vw,1.32rem); margin-top:1.5rem; max-width:39ch; }
+  figure { grid-area:board; align-self:center; }
+  figcaption, .results { display:flex; align-items:center; border-bottom:1px solid var(--color-line-strong); }
+  figcaption { justify-content:space-between; padding-bottom:1rem; font-weight:650; font-size:1.25rem; }
+  figcaption span, .results span { font: .9rem var(--font-mono); color:var(--color-muted); }
+  .results { display:grid; grid-template-columns: 5% repeat(10,1fr); gap:1%; padding-block:5%; color:var(--color-patch); }
+  .results svg { width:100%; stroke:currentColor; fill:currentColor; }
+  figure:first-of-type .results:last-of-type svg { fill:none; stroke-dasharray:3 4; stroke-width:2; }
+  .chairs-restored figure:first-of-type .results:last-of-type svg { fill:currentColor; stroke-dasharray:none; animation: restore .36s ease-out both; }
+  @keyframes restore { from { transform:translateY(-12%); opacity:.5; } }
+  figure p { margin-top:1rem; }
+  #lamps .results { color:var(--color-fg); padding-block:3%; }
+  #empty { color:var(--color-fail); font-family:var(--font-mono); border-bottom:1px dashed currentColor; padding-bottom:1rem; }
+  .lesson { grid-area:lesson; max-width:28rem; min-height:15rem; }
+  form { min-width:0; }
+  legend,h2 { font-size:1.3rem; font-weight:700; margin-bottom:.55rem; }
+  label { display:flex; align-items:center; gap:12px; cursor:pointer; padding-block:.7rem; font-size:1.08rem; color:var(--color-muted); }
+  label:hover, label:has(:checked) { color:var(--color-fg); }
+  input { width:1.18rem; height:1.18rem; flex:none; accent-color:var(--color-patch); }
+  button { display:flex; align-items:center; justify-content:space-between; width:100%; margin-top:1.1rem; background:var(--color-patch); color:var(--color-paper); font-weight:750; font-size:1.16rem; padding:.86rem 1.2rem; border-radius:6px; cursor:pointer; }
+  button:hover { box-shadow:inset 0 0 0 2px var(--color-patch-ink); text-decoration:underline; }
+  small { display:block; margin-top:.75rem; font-size:.9rem; color:var(--color-muted); }
+  code { display:block; font:1rem/1.6 var(--font-mono); color:var(--color-fail); }
+  #change, .passed #outcome { color:var(--color-pass); }
+  #patch p, #edge { margin-top:.6rem; }
+  #outcome { color:var(--color-fail); }
+  @media(max-width:56rem) {
+    .demo { grid-template-areas:'problem' 'board' 'lesson'; grid-template-columns:minmax(0,1fr); gap:1.6rem; padding-block:1.3rem 2.5rem; max-width:36rem; }
+    h1 { font-size:min(14vw,5rem); }
+    .problem p { font-size:1.06rem; margin-top:1rem; }
+    .lesson { max-width:none; }
+    figcaption { font-size:1rem; padding-bottom:.6rem; flex-wrap:wrap; }
+    figure p { margin-top:.65rem; font-size:.96rem; }
+    .results { padding-block:2.8%; }
+    legend,h2 { font-size:1.15rem; }
+    label { font-size:1rem; }
+    #lamps .results { padding-block:1%; }
+  }
+  @media(max-width:56rem) and (min-width:32rem), (max-width:56rem) and (max-height:820px) {
+    h1 { font-size:min(9vw,3.8rem); }
+    h1 br { display:none; }
+    h1 span { margin-left:.2em; }
+    .demo { gap:1rem; padding-top:.6rem; }
+    .results { padding-block:1.5%; }
+    .problem p { font-size:1rem; }
+  }
+</style>

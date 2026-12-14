@@ -7,7 +7,7 @@ const { name, lines, label } = Astro.props;
 <div class="command term overflow-hidden rounded-xl">
   <code class="block px-5 pt-5 pb-4 text-term-fg" id={`${name}-command`}>{lines.map((line, i) => <>{i > 0 && "\n"}<TermLine kind="cmd" text={line} /></>)}</code>
   <div class="command-foot flex flex-wrap items-center gap-2 border-t border-term-line py-2 pr-2 pl-5 font-sans text-[13px]">
-    <span class="command-note py-1 text-term-muted">Development branch</span>
+    <span class="command-note py-1 text-term-muted">Pinned development commit</span>
     <p id={`${name}-copy-status`} role="status" aria-live="polite" aria-atomic="true"></p>
     <button type="button" class="copy-button ml-auto inline-flex min-h-11 items-center gap-2 rounded-md bg-patch px-4 text-sm font-bold text-paper transition-colors hover:bg-patch-ink active:bg-patch aria-disabled:opacity-60" id={`copy-${name}-command`} aria-label={label} hidden><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button>
   </div>

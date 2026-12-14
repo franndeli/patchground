@@ -53,7 +53,7 @@ pgnd start pagination-last-page   # builds the image and creates your session wo
 To try unreleased changes, install with
 `uv tool install git+https://github.com/franndeli/patchground` instead. Agent sessions are not in the
 0.2.0 release yet; until the next release, install them with
-`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`.
+`uv tool install git+https://github.com/franndeli/patchground@adfb8014bd059cb0418a6ce4cd34f3f4ac8810cc`.
 
 ## Agent sessions: you plan, your agent builds
 

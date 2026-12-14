@@ -11,7 +11,6 @@ import vm from "node:vm";
 import test, { after } from "node:test";
 import { httpsUrl, loadCatalog, readPublicMetadata } from "../src/lib/catalog.mjs";
 import { CHECKED_ON, PLATFORMS, QUOTES, ROWS } from "../src/lib/compare.mjs";
-import { SESSION } from "../src/lib/session.mjs";
 import { AGENTS, INSTALL, START } from "../src/lib/site.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -86,48 +85,41 @@ test("all internal anchors exist, IDs are unique, one h1, skip link present", ()
   }
 });
 
-test("the landing is only the hero, one real session, why it is fair, and install", () => {
-  assert.deepEqual(matches(html, /<section class="([a-z]+)\b/g).map((m) => m[1]), ["hero", "loop", "fair", "install"]);
-  const hero = html.match(/<section class="hero[\s\S]*?<\/section>/)[0];
-  assert.match(text(hero), /Code got cheap\. Judgement didn’t\./);
-  assert.equal(inner(hero, "hero-command"), `${INSTALL}\n${START}`);
-  assert.match(text(hero), /You write the plan\.[\s\S]*Your agent writes the code\.[\s\S]*Sealed tests decide if it works\.[\s\S]*The report shows how you thought and worked\./);
+test("the landing teaches the developer, agent and hidden checks through a simulation, not a transcript", () => {
+  assert.match(text(html), /You plan the fix\. Your agent writes the code\. Patchground’s local CLI runs tests hidden from the agent’s workspace/);
+  assert.match(text(html), /Simulation of a real bug/);
+  assert.doesNotMatch(html, /session-step|Real output, abridged|start to finish/i);
+  for (const id of ["session", "install", "fair"]) assert.ok(html.includes(`id="${id}"`));
   assert.ok(!/challenge-card|<blockquote|<table/.test(html), "the catalog, quotes and comparison live on their own pages");
   assert.ok(/href="\.\/challenges\.html"/.test(html) && /href="\.\/why\.html"/.test(html), "the moved pages are linked");
 });
 
-test("every session line is a whole line of the recorded output: lines are dropped, never reworded", async () => {
-  const recording = await readFile(new URL("recorded-session.txt", import.meta.url), "utf8");
-  const recorded = new Set(recording.split("\n"));
-  for (const paragraph of recording.split(/\n\s*\n/)) recorded.add(paragraph.split("\n").map((line) => line.trim()).join(" "));
-  const shown = SESSION.steps.flatMap((step) => [...step.lines, ...(step.file?.lines ?? [])]).filter(([kind]) => kind !== "gap" && kind !== "cut");
-  assert.ok(shown.length > 40);
-  for (const [kind, line] of shown) assert.ok(recorded.has(kind === "cmd" ? `$ ${line}` : line), `not in the recording: ${line}`);
+test("the demo uses the public ticket's chair and lamp cases", async () => {
+  const ticket = await readFile(new URL("examples/pagination-last-page/TICKET.md", root), "utf8");
+  assert.match(ticket, /"lamp" \(40 results\)/);
+  assert.match(ticket, /"chair" \(25 results\)/);
+  assert.match(ticket, /10, 10 and 5 items/);
+  assert.equal(matches(html, /<use href="#chair"/g).length, 25);
+  const visible = await readFile(new URL("examples/pagination-last-page/checks/visible/tests/test_pagination.py", root), "utf8");
+  assert.match(visible, /\b40\b/, "the lamp case is a visible test");
+  assert.match(html, /Visible test: “lamp”/);
 });
 
-test("the session shown is the CLI's own output: every command, the three parts, the rubric wording", async () => {
-  const session = text(decode(html.match(/<section class="loop[\s\S]*?<\/section>/)[0].replace(/<\/?(?:mark|wbr)[^>]*>|<\/?span(?: class="term-token")?>/g, "")));
-  assert.match(session, /Real output, abridged/);
-  for (const [kind, line] of SESSION.steps.flatMap((step) => step.lines)) if (kind !== "gap" && kind !== "cut") assert.ok(session.includes(line.replace(/\s+/g, " ")), `not rendered: ${line}`);
-  assert.match(session, /pgnd start pagination-last-page --agent pi[\s\S]*PLAN\.md[\s\S]*pgnd prompt[\s\S]*pgnd check[\s\S]*pgnd diff[\s\S]*pgnd submit/);
-  assert.match(session, /Part 1: verified checks on the agent's code[\s\S]*Part 2: how you thought \(rubric\)[\s\S]*Part 3: how you worked \(process signals\)[\s\S]*Integrity[\s\S]*No overall score\./);
-  const renderer = await readFile(new URL("src/patchground/report/render.py", root), "utf8");
-  const criteria = matches(renderer.match(/_CRITERIA = \{[\s\S]*?\}/)[0], /: "([^"]+)"/g).map((m) => m[1]);
-  assert.equal(criteria.length, 4);
-  for (const criterion of criteria) assert.ok(session.includes(`- ${criterion}: met. `), criterion);
-  for (const line of ["No model scored it.", "Canary observed:", "three separate parts, never combined."]) {
-    assert.ok(renderer.includes(line) && session.includes(line), line);
-  }
+test("the no-JavaScript lesson rounds up and blames the extra page on always adding one", () => {
+  const fallback = text(html.match(/<noscript>[\s\S]*?<\/noscript>/)[0]);
+  assert.match(fallback, /round up, so 25 chairs make 3 pages/);
+  assert.match(fallback, /“Always add one more page”[\s\S]*40 lamps fill exactly 4 pages, and that plan adds an empty fifth/);
+  assert.doesNotMatch(fallback, /hidden/i);
 });
 
 test("claims stay within what the CLI does today", () => {
   const landing = text(html);
   const install = html.match(/<section class="install[\s\S]*?<\/section>/)[0];
   assert.equal(inner(install, "install-command"), `${INSTALL}\npgnd doctor\n${START}`);
-  assert.match(INSTALL, /^uv tool install git\+https:\/\/github\.com\/franndeli\/patchground@feat\/ai-native$/);
+  assert.match(INSTALL, /^uv tool install git\+https:\/\/github\.com\/franndeli\/patchground@adfb8014bd059cb0418a6ce4cd34f3f4ac8810cc$/, "an immutable commit, not a branch");
   assert.match(START, /^pgnd start [a-z-]+ --agent claude$/);
   assert.ok(/uv tool install patchground\b/.test(install), "the stable PyPI install is named");
-  assert.match(landing, /Agent sessions are not released yet, so this installs the development branch/);
+  assert.match(landing, /Agent sessions are not released yet, so this installs a pinned development commit/);
   assert.match(landing, /classic sessions, where you edit the code yourself/);
   assert.ok(landing.includes(AGENTS) && /Only pi is tested end to end so far/.test(landing), "agent CLIs and their test status");
   assert.match(landing, /Patchground is free and uploads nothing: no account, no API key, no built-in AI/);
@@ -136,7 +128,8 @@ test("claims stay within what the CLI does today", () => {
   assert.match(landing, /No LLM grades you\./);
   assert.match(landing, /It is practice, not an exam\.[\s\S]*Nothing is proctored and the catalog is public/);
   assert.match(landing, /never added up into a score/);
-  assert.match(landing, /not observed/);
+  assert.match(landing, /No live AI or Docker/);
+  assert.doesNotMatch(landing, /hidden check (?:passed|failed|catches)|Hidden check:|Run hidden checks/i, "the lamp case is a visible test");
   assert.match(install, /href="[^"]*skills\/patchground\/SKILL\.md">guide skill/);
   assert.match(install, /href="[^"]*README\.md#use-your-ai-assistant-as-a-guide-to-the-cli">Set it up/);
   assert.match(text(install), /does not solve the challenge unless you ask/);
@@ -151,10 +144,11 @@ test("claims stay within what the CLI does today", () => {
   assert.ok(!forbidden.test(pages.join("") + css + script), String(forbidden));
 });
 
-test("nothing is loaded from another origin and scripts use no network or storage", () => {
+test("nothing is loaded from another origin and scripts use no network or storage", async () => {
+  const demo = await readFile(new URL("src/scripts/demo.js", web), "utf8");
   for (const source of pages) assert.ok(!/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i.test(source), String(/<(?:script|link|img|iframe|source)[^>]+(?:src|href)="(?:https?:)?\/\//i));
   assert.ok(!/url\(["']?(?:https?:)?\/\//i.test(css), "CSS loads a remote url()");
-  assert.ok(!/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/.test(script), String(/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/));
+  assert.ok(!/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/.test(script + demo), String(/\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|eval)\s*[.(]/));
 });
 
 test("every local asset and repository link resolves to an existing file", async () => {
@@ -198,7 +192,8 @@ test("no-JavaScript pages show every challenge and command; enhancement controls
   assert.ok(/class="filters[^"]*"[^>]+ hidden/.test(challengesHtml), String(/class="filters[^"]*"[^>]+ hidden/));
   assert.ok(/<label class="search[^"]*" hidden/.test(challengesHtml), String(/<label class="search[^"]*" hidden/));
   assert.ok(/<nav class="catalog-pager[^"]*"[^>]+data-page-size="5" hidden/.test(challengesHtml), "the pager starts hidden with five per page");
-  for (const name of ["hero", "install"]) assert.ok(new RegExp(`id="copy-${name}-command"[^>]+ hidden`).test(html), `copy-${name}-command starts hidden`);
+  assert.match(html, /id="copy-install-command"[^>]+ hidden/);
+  assert.match(html, /<form hidden/);
   for (const [card] of matches(challengesHtml, /<article class="challenge-card[^>]+>/g)) assert.ok(!/\bhidden\b/.test(card), String(/\bhidden\b/));
 });
 
@@ -356,13 +351,12 @@ function browser(clipboard, { pageSize } = {}) {
   const searchBox = { ...element(), value: "", closest: () => label };
   const elements = {
     ".filters": element(), "#catalog-count": element({ summary: "3 challenges in 2 packs" }, "3 challenges in 2 packs"),
-    "#copy-hero-command": element(), "#hero-command": element({}, "uv tool install x\npgnd start y\n"), "#hero-copy-status": element(),
     "#copy-install-command": element(), "#install-command": element({}, "git clone x\nuv tool install .\n"), "#install-copy-status": element(),
     "#catalog-search": searchBox, "#catalog-empty": element(), "#pack-grid": null, "#pack-sort": null,
     ".catalog-pager": pageSize ? element({ pageSize: String(pageSize) }) : null,
     "#catalog-prev": element(), "#catalog-next": element(), "#catalog-page": element(), ".challenge-list": null,
   };
-  elements[".filters"].hidden = elements["#copy-hero-command"].hidden = elements["#copy-install-command"].hidden = true;
+  elements[".filters"].hidden = elements["#copy-install-command"].hidden = true;
   const all = { "[data-filter]": filters, "[data-facets]": cards };
   vm.runInNewContext(script, {
     navigator: { clipboard },
@@ -442,15 +436,6 @@ test("copy uses the exact visible command block and reports only after the clipb
   assert.equal(button.attributes["aria-disabled"], "false");
 });
 
-test("the hero and install commands copy independently", async () => {
-  let copied;
-  const { elements } = browser({ writeText: async (value) => { copied = value; } });
-  await elements["#copy-hero-command"].listeners.click();
-  assert.equal(copied, "uv tool install x\npgnd start y");
-  assert.ok(/^Copied\./.test(elements["#hero-copy-status"].textContent), String(/^Copied\./));
-  assert.equal(elements["#install-copy-status"].textContent, "");
-});
-
 test("clipboard rejection offers manual copying; unavailable clipboard hides the control", async () => {
   const rejected = browser({ writeText: async () => { throw new Error("denied"); } });
   await rejected.elements["#copy-install-command"].listeners.click();
@@ -458,7 +443,6 @@ test("clipboard rejection offers manual copying; unavailable clipboard hides the
   assert.equal(rejected.elements["#copy-install-command"].attributes["aria-disabled"], "false");
   const none = browser();
   assert.equal(none.elements["#copy-install-command"].hidden, true);
-  assert.equal(none.elements["#copy-hero-command"].hidden, true);
 });
 
 // --- Build output ----------------------------------------------------------------------------

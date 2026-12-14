@@ -10,25 +10,12 @@ implements: [patchground-contract-security]
 ## Responsibility
 
 The public site presents the CLI as the product for one visitor: a developer deciding, in a few
-seconds, whether to install it. The landing tells one story, "Code got cheap. Judgement didn't.":
-writing code is no longer the scarce skill, so Patchground is where you practise planning a fix for
-a real bug, directing your own AI agent, and letting sealed tests decide if it works.
-
-The landing has four parts and nothing else, in this order:
-
-1. **Hero**: the headline, one sentence that says what the CLI is, the install and start commands,
-   and the flow in four steps (you write the plan, your agent writes the code, sealed tests decide,
-   the report shows how you thought and worked).
-2. **One real session**: the abridged output of a real agent session, from `pgnd start` to the
-   three-part report printed by `pgnd submit`. It is recorded CLI output, not an illustration; lines
-   may be omitted but never reworded, and the tests check its wording against the report renderer.
-   It gives away the fix of the warm-up challenge it was recorded on, so the commands on the page
-   start a different challenge.
-3. **Why it is fair**: the hidden tests are sealed, no LLM grades you, and it is practice, not a
-   proctored exam.
-4. **Install**: the setup commands, what you need, what it costs, the release status, and a link
-   to the optional guide skill for the visitor's own AI assistant (which explains the CLI and does
-   not solve the challenge unless asked).
+seconds, whether to install it. A short simulation lets the visitor choose a plan, see how an
+agent could implement it and discover why a fix that solves the reported bug can fail another
+case. Both cases come from the public pagination ticket. The demonstration uses no model,
+challenge code, private tests or Docker and never presents its examples as verified CLI output.
+Setup and verification limits are available on demand. The setup commands start another challenge
+so the demo does not give away its fix.
 
 Everything else lives off the landing: the challenge catalog, packs and "publish your pack" on
 `challenges.html`; the sourced public statements and the dated platform comparison on `why.html`;
@@ -36,14 +23,14 @@ the registry results on `status.html`; guides in the repository. The landing car
 lists, statistics, testimonials or marketing sections.
 
 The page states only what the CLI does today. Agent sessions are on an unreleased branch, so the
-commands use the development install (`uv tool install git+https://github.com/franndeli/patchground@feat/ai-native`)
+commands use the development install pinned to a commit (`uv tool install git+https://github.com/franndeli/patchground@adfb8014bd059cb0418a6ce4cd34f3f4ac8810cc`)
 until the next release, and the page says so and names the stable PyPI install with its classic
 sessions; when that release ships, `src/lib/site.mjs` returns to PyPI. The page names the agent
 CLIs an agent session can launch and says which one has been tested end to end. The CLI has no
 built-in AI and never calls a model or asks for an API key; sealed tests and probe scans are
 described as evidence for practice, never as proctoring; the report is three separate parts and
 never a score; difficulty is "not yet human-rated". No fabricated users, metrics, testimonials or
-results: every number on the landing comes from the recorded session or the generated catalog.
+results: the example uses the public ticket and the challenge count comes from the generated catalog.
 Pinned pack installation by source is implemented; registry-name installation and the publish
 helper are marked as planned.
 
@@ -55,7 +42,7 @@ alternatives worth using rather than disparaging them. Quotes, rows and sources 
 `src/lib/compare.mjs` so they are reviewed as data, and the tests require a source and date for each.
 
 The landing uses the original dark Patchground palette. The orange patch emphasises the developer’s
-judgement and connects the four steps to the recorded session. The other pages retain their light
+judgement and highlights the missing search results. The other pages retain their light
 reading theme. All pages share the same mark, a square with its missing corner set back in.
 
 ## Boundary
@@ -63,7 +50,7 @@ reading theme. All pages share the same mark, a square with its missing corner s
 `web/` is an Astro project independent of the Python package. Astro, Tailwind CSS and the font
 packages are build-time dependencies (locked in `package-lock.json`); the output has no runtime
 dependencies: static HTML/CSS, bundled font files and small progressive-enhancement JavaScript
-(copy-to-clipboard on the landing; facet filtering, search, paging and pack sorting on the
+(simulation and copy-to-clipboard on the landing; facet filtering, search, paging and pack sorting on the
 challenges page). No React or other client framework. Everything is readable and navigable without
 JavaScript. No remote fonts, scripts, images, analytics or browser storage. The build output is
 only the four pages, `catalog.json`, the favicon and hashed CSS/JS/font assets; it never publishes
@@ -102,8 +89,7 @@ Filters and pager buttons are native buttons with pressed or disabled state and 
 count and page label. Copy uses the visible command block, reports success only after the clipboard
 resolves, offers manual copying on rejection, and hides itself when the clipboard is unavailable. A
 type scale with an 11px floor, visible focus, a skip link, live regions and reduced-motion styling
-apply throughout. The only motion is one finite pass of the patch along the hero flow, which is off
-under `prefers-reduced-motion`. Layouts hold from 320px up with no horizontal scrolling; recorded
-output wraps instead of scrolling. A test-only Playwright smoke checks the real clipboard round
+apply throughout. The missing items return with a brief animation, disabled under
+`prefers-reduced-motion`. Layouts hold from 320px up with no horizontal scrolling. A test-only Playwright smoke checks the real clipboard round
 trip, keyboard navigation, responsive widths on every page, and the no-JavaScript paths; it ships no
 browser runtime dependency to visitors.

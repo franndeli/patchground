@@ -7,8 +7,7 @@ import { AGENTS, DOCS, INSTALL, START } from "../lib/site.mjs";
 interface Props { challenges: number }
 const { challenges } = Astro.props;
 ---
-<section class="install wrap pt-24 sm:pt-32" id="install" aria-labelledby="install-heading">
-  <h2 id="install-heading" class="section-title">Try it on a real bug.</h2>
+<section class="install" aria-label="Local setup">
   <div class="mt-8 grid gap-x-14 gap-y-6 sm:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:items-end">
     <CommandBlock name="install" lines={[INSTALL, "pgnd doctor", START]} label="Copy the setup commands" />
     <p class="install-links grid gap-3 text-xl font-bold tracking-tight">
@@ -27,7 +26,7 @@ const { challenges } = Astro.props;
     </div>
     <div class="border-b border-line py-5 md:border-b-0">
       <dt class="font-bold">Release</dt>
-      <dd class="mt-1 text-muted">Agent sessions are not released yet, so this installs the development branch. Stable 0.2.0 has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code></dd>
+      <dd class="mt-1 text-muted">Agent sessions are not released yet, so this installs a pinned development commit. Stable 0.2.0 has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code></dd>
     </div>
     <div class="py-5">
       <dt class="font-bold">A guide, if you want one</dt>

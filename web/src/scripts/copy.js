@@ -7,12 +7,10 @@ const copyMessages = {
   failure: "Couldn’t copy. Select the commands and copy them manually.",
 };
 
-for (const name of ["hero", "install"]) {
-  const button = document.querySelector(`#copy-${name}-command`);
-  const content = document.querySelector(`#${name}-command`);
-  const status = document.querySelector(`#${name}-copy-status`);
-  if (!button || !content || !status || !navigator.clipboard?.writeText) continue;
-
+const button = document.querySelector("#copy-install-command");
+const content = document.querySelector("#install-command");
+const status = document.querySelector("#install-copy-status");
+if (button && content && status && navigator.clipboard?.writeText) {
   let busy = false;
   button.hidden = false;
   button.addEventListener("click", async () => {

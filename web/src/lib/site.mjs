@@ -1,6 +1,6 @@
 import { REPO } from "./catalog.mjs";
 
-export const INSTALL = `uv tool install git+${REPO}@feat/ai-native`;
+export const INSTALL = `uv tool install git+${REPO}@adfb8014bd059cb0418a6ce4cd34f3f4ac8810cc`;
 export const START = "pgnd start config-precedence --agent claude";
 export const AGENTS = "Claude Code, Codex CLI, Gemini CLI, Cursor CLI or pi";
 export const DOCS = `${REPO}/blob/main/README.md`;

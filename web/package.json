@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "astro dev --host 127.0.0.1 --port 4173",
+    "prebuild": "test -x node_modules/.bin/astro || npm ci",
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1 --port 4173",
-    "check": "node --check src/scripts/catalog.js && node --check src/scripts/copy.js && node --check src/lib/catalog.mjs && node --check src/lib/site.mjs && node --check scripts/site.test.mjs && node --check scripts/browser-smoke.mjs",
+    "check": "node --check src/scripts/catalog.js && node --check src/scripts/copy.js && node --check src/scripts/demo.js && node --check src/lib/catalog.mjs && node --check src/lib/site.mjs && node --check scripts/site.test.mjs && node --check scripts/browser-smoke.mjs",
     "test": "astro build && node --test scripts/*.test.mjs",
     "test:browser": "astro build && node scripts/browser-smoke.mjs"
   },
