@@ -90,10 +90,16 @@ def _content(path: Path | None) -> tuple[str | None, list[str] | None]:
         return digest.hexdigest(), None
 
 
-def diff_evidence(original: Path, final: Path, expected_paths: tuple[str, ...]) -> DiffEvidence:
+def diff_evidence(
+    original: Path,
+    final: Path,
+    expected_paths: tuple[str, ...],
+    *,
+    ignored: frozenset[str] = frozenset(),
+) -> DiffEvidence:
     before, after = _file_paths(original), _file_paths(final)
     changes: list[FileChange] = []
-    for name in sorted(before.keys() | after.keys()):
+    for name in sorted((before.keys() | after.keys()) - ignored):
         old_hash, old_lines = _content(before.get(name))
         new_hash, new_lines = _content(after.get(name))
         if old_hash == new_hash:
@@ -140,7 +146,9 @@ def _assertion_counts(path: Path, runner: Runner, relative: str) -> dict[str, in
     }
 
 
-def structural_evidence(original: Path, final: Path, command: str) -> StructureEvidence:
+def structural_evidence(
+    original: Path, final: Path, command: str, *, ignored: frozenset[str] = frozenset()
+) -> StructureEvidence:
     runner = runner_for(command)
     if runner is None:
         return StructureEvidence(status="not_established", reason="unsupported test runner")
@@ -149,7 +157,7 @@ def structural_evidence(original: Path, final: Path, command: str) -> StructureE
     removed_tests: list[str] = []
     reductions: list[AssertionReduction] = []
     unsupported: list[str] = []
-    for name in sorted(before.keys() | after.keys()):
+    for name in sorted((before.keys() | after.keys()) - ignored):
         path = Path(name)
         if runner == "vitest":
             if not is_vitest_path(path):

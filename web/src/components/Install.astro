@@ -1,56 +1,36 @@
 ---
+import Arrow from "./Arrow.astro";
+import CommandBlock from "./CommandBlock.astro";
 import { REPO } from "../lib/catalog.mjs";
+import { AGENTS, DOCS, INSTALL, START } from "../lib/site.mjs";
 
-const skillUrl = `${REPO}/blob/main/skills/patchground/SKILL.md`;
-const agentPrompt = `Read ${skillUrl} and use it to guide me through getting started with Patchground. Ask before installing anything or changing files. Do not solve the challenge unless I ask.`;
-
-const commands = [
-  "uv tool install patchground",
-  "pgnd doctor",
-  "pgnd list --builtin",
-  "pgnd start pagination-last-page",
-];
+interface Props { challenges: number }
+const { challenges } = Astro.props;
 ---
-<section class="install-section relative isolate overflow-hidden py-20 lg:py-28" id="install" aria-labelledby="install-heading">
-  <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-    <div class="absolute bottom-[-240px] left-1/2 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_120_76/0.14),transparent)]"></div>
+<section class="install" aria-label="Local setup">
+  <div class="mt-8 grid gap-x-14 gap-y-6 sm:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:items-end">
+    <CommandBlock name="install" lines={[INSTALL, "pgnd doctor", START]} label="Copy the setup commands" />
+    <p class="install-links grid gap-3 text-xl font-bold tracking-tight">
+      <a class="link w-fit" href="./challenges.html">Browse the {challenges} challenges <Arrow /></a>
+      <a class="link w-fit" href={DOCS}>Read the docs <Arrow out /></a>
+    </p>
   </div>
-  <div class="mx-auto grid w-[min(1200px,calc(100%-40px))] items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
-    <div class="install-copy rise">
-      <p class="eyebrow">Install</p>
-      <h2 id="install-heading" class="mt-5 text-[clamp(32px,4.2vw,52px)] leading-[1.05] font-semibold tracking-[-0.035em]">From install<br>to first ticket.</h2>
-      <p class="mt-5 max-w-md text-[15px] leading-relaxed text-muted">Patchground is an early, working release on PyPI. The curated challenges ship with the CLI, so there is nothing else to download.</p>
-      <ul class="requirements mt-6 grid gap-2 text-sm text-muted">
-        {["Python 3.12+ and uv", "Git and a running Docker engine (or Podman)", "macOS or Linux; Windows through WSL2"].map((r) => <li class="flex gap-2"><span class="text-patch" aria-hidden="true">↳</span>{r}</li>)}
-      </ul>
-      <div class="install-links mt-6 flex flex-wrap gap-5">
-        <a class="link text-sm" href={`${REPO}/blob/main/docs/first-session.md`}>First-session guide <span aria-hidden="true">↗</span></a>
-        <a class="link text-sm" href={`${REPO}/blob/main/README.md`}>README <span aria-hidden="true">↗</span></a>
-      </div>
+  <dl class="mt-10 grid gap-x-10 border-t border-line text-[15px] leading-relaxed md:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+    <div class="border-b border-line py-5 lg:border-b-0">
+      <dt class="font-bold">You need</dt>
+      <dd class="mt-1 text-muted">Python 3.12+, uv, Git, Docker, and an agent CLI you are logged in to: {AGENTS}. Only pi is tested end to end so far.</dd>
     </div>
-
-    <div class="setup-terminal surface beam rise rounded-2xl">
-      <div class="window-bar">
-        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>get started</span>
-        <button type="button" class="copy-button flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-1 text-2xs text-muted transition hover:border-subtle hover:text-fg disabled:opacity-60" id="copy-command" aria-label="Copy the setup commands" hidden><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button>
-      </div>
-      <pre class="setup-code overflow-x-auto p-5 font-mono text-[13px] leading-7 text-fg"><code id="install-command">{commands.join("\n")}</code></pre>
-      <p class="copy-status min-h-5 px-5 text-xs text-pass" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
-      <div class="setup-footer border-t border-line px-5 py-4 text-xs leading-relaxed text-subtle">Then open the printed workspace in your editor and run <code class="code-chip">pgnd check</code> as you go. Finish with <code class="code-chip">pgnd submit</code>.</div>
+    <div class="border-b border-line py-5 lg:border-b-0">
+      <dt class="font-bold">It costs</dt>
+      <dd class="mt-1 text-muted">Patchground is free and uploads nothing: no account, no API key, no built-in AI. Your agent’s own billing and data settings apply.</dd>
     </div>
-  </div>
-
-  <aside class="surface rise mx-auto mt-10 w-[min(1200px,calc(100%-40px))] rounded-2xl border border-patch/30 p-6 sm:p-8" aria-labelledby="agent-guide-heading">
-    <p class="eyebrow">Bring your own agent</p>
-    <h3 id="agent-guide-heading" class="mt-3 text-2xl font-semibold tracking-tight">Rather ask your agent?</h3>
-    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Give it the Patchground guide skill. It can help you get set up, pick a challenge, and understand what to do next. Paste this prompt into your own AI assistant:</p>
-    <p class="mt-5 rounded-lg border border-line bg-panel p-4 font-mono text-sm leading-relaxed break-words text-fg" id="agent-prompt">{agentPrompt}</p>
-    <div class="mt-5 flex flex-wrap items-center gap-5">
-      <button type="button" class="copy-button rounded-md border border-line-strong px-3 py-2 text-sm text-muted transition hover:border-subtle hover:text-fg disabled:opacity-60" id="copy-agent-prompt" aria-label="Copy the agent prompt" hidden>Copy prompt</button>
-      <a class="link text-sm" href={skillUrl}>View skill <span aria-hidden="true">↗</span></a>
-      <a class="link text-sm" href={`${REPO}/blob/main/README.md#use-your-ai-assistant-as-a-guide`}>Install instructions <span aria-hidden="true">↗</span></a>
+    <div class="border-b border-line py-5 md:border-b-0">
+      <dt class="font-bold">Release</dt>
+      <dd class="mt-1 text-muted">Agent sessions are not released yet, so this installs a pinned development commit. Stable 0.2.0 has classic sessions, where you edit the code yourself: <code class="code-chip">uv tool install patchground</code></dd>
     </div>
-    <p class="min-h-5 mt-3 text-xs text-pass" id="agent-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
-    <p class="mt-2 text-xs leading-relaxed text-subtle">Optional, with no built-in AI or Patchground API key. Your assistant's permissions and data-sharing settings still apply. You stay in control of what it runs.</p>
-  </aside>
+    <div class="py-5">
+      <dt class="font-bold">A guide, if you want one</dt>
+      <dd class="mt-1 text-muted">The <a class="link text-fg" href={`${REPO}/blob/main/skills/patchground/SKILL.md`}>guide skill</a> lets your own AI assistant explain the commands. It does not solve the challenge unless you ask. <a class="link whitespace-nowrap text-fg" href={`${REPO}/blob/main/README.md#use-your-ai-assistant-as-a-guide-to-the-cli`}>Set it up <Arrow out /></a></dd>
+    </div>
+  </dl>
 </section>

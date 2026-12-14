@@ -92,10 +92,12 @@ def reset_session(session: Path | None = None, *, root: Path | None = None) -> R
         store.load(path)
         meta = path / ".session"
         with store.locked(meta):
-            record, _, _ = store.load(path)
+            record, _, events = store.load(path)
+            from patchground.sessions.agentmode import require_no_running_prompt
             from patchground.sessions.submission import require_active
 
             require_active(meta)
+            require_no_running_prompt(events)
             with tempfile.TemporaryDirectory(
                 prefix="patchground-reset-", dir=Path(tempfile.gettempdir()).resolve(strict=True)
             ) as temporary:

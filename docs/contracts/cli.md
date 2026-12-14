@@ -71,7 +71,7 @@ same frozen result without rerunning. Further check/reset/hint/run operations ar
 session; the workspace remains user-owned and editable. `report` reads a saved report without Docker
 and exits `0` even when it describes failed checks; an active session has no final report (exit `2`).
 Both select the current session or explicit `--session`, never an implicit latest session.
-Transcripts and AI remain deferred. Status exposes active/submitted state and stops the timer at
+Built-in AI remains deferred; agent-session prompts and transcripts are described below. Status exposes active/submitted state and stops the timer at
 submission request time.
 
 `hint` reveals the next hint from frozen authored metadata and records its one-based index, not the
@@ -98,6 +98,20 @@ capture. Existing sessions without history configuration remain unchanged. Captu
 metadata without Docker, including after submission; no restore operation is provided. Periodic
 background capture is deferred. Checkpoints never modify the learner's Git repository.
 
+Agent sessions (REQ-001 to REQ-010 in `patchground-goal`): `start --agent <name|absolute path>`
+accepts `claude`, `codex`, `gemini`, `cursor`, `pi`, `editor` (sealed session for editor extensions,
+no `prompt`) or an executable path, and refuses a missing CLI with exit `2` before resolving or
+building anything; `ai_policy: forbidden` challenges are refused. `--record-thinking/--no-record-thinking` sets
+opt-in thinking capture; human start asks only on a terminal (default no), otherwise and in JSON
+it defaults to off. `prompt <text> [--session]` runs the session's agent headless in the workspace,
+streams its readable output in human mode, and returns `{session, index, exit_code,
+duration_seconds, integrity, thinking_recorded}`; it exits `0` when the agent exits `0`, `1` when the
+agent fails and `2` for a classic, editor-only or submitted session, a prompt already running, a
+missing agent or storage problems. `reset` and `submit` exit `2` while a prompt runs.
+`diff [--session]` returns `{session, files: [{path, kind, diff}]}` against the starting files and
+records a review; binary or over-1-MiB files are named without content. Both reject classic and
+submitted sessions. `submit` adds the agent parts to the report of agent sessions.
+
 Pack add imports committed files without execution. Start/validate require exact-version consent
 before installed builds, including through cache paths. Missing consent exits `2` with a structured
 `consent_required` error plus `review`; JSON never prompts. Interactive confirmation shows complete
@@ -114,13 +128,15 @@ The table below also describes planned commands and options; it is not a claim t
 | --- | --- |
 | `list [directory] [--builtin] [--installed] [--type] [--lang] [--difficulty] [--tag]` | Local immediate-folder discovery by default; `--builtin` selects the bundled curated catalog; `--installed` selects pinned pack challenges. |
 | `show <reference>` | Local or verified installed metadata and ticket; never the solution. |
-| `start <challenge> [--ai allowed\|forbidden] [--no-timer] [--no-history]` | Consent if untrusted, build the image, create the session and workspace, print the ticket and workspace path. |
+| `start <challenge> [--agent <agent>] [--record-thinking] [--no-timer] [--no-history]` | Consent if untrusted, build the image, create the session and workspace, print the ticket and workspace path. |
 | `check` | Run visible and hidden checks; report pass/fail per test. Never touches the user's git state. |
 | `reset` | Restore ordinary workspace files after confirmation; preserve Git, credential-pattern files, timer and history. `--json` requires `--yes`. |
 | `status` | Current session: elapsed time vs timebox, last check result. |
 | `hint` | Reveal the next hint; logged. |
 | `run -- <cmd>` | Run a command in the challenge container on the internal network. |
-| `submit [--session <path>]` | Finalize captured evidence and write verified outcomes; transcript attachment is deferred. |
+| `prompt <text> [--session <path>]` | Agent sessions: run the user's agent CLI headless in the workspace and record prompt evidence. |
+| `diff [--session <path>]` | Agent sessions: show workspace changes against the starting files and record the review. |
+| `submit [--session <path>]` | Finalize captured evidence and write verified outcomes; agent sessions add the rubric, process signals and integrity. |
 | `report [--session <path>]` | Read an immutable final report without Docker. |
 | `sessions` | List local attempts newest first and report invalid entries, without Docker. |
 | `history [--session <path>]` | Read private, privacy-filtered initial/check checkpoint metadata; never restore files. |

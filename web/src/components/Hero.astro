@@ -1,77 +1,119 @@
 ---
-// The hero is a layered scene: the fix in an editor behind the session terminal, two floating
-// facts, over a grid, a glow and guide lines with a few falling lights. All CSS/inline SVG.
-const guides = [12, 31, 50, 69, 88];
-const t = (s: number) => `--d:${s}s`;
+import Arrow from "./Arrow.astro";
+import { REPO } from "../lib/catalog.mjs";
 ---
-<section class="hero relative isolate overflow-hidden" aria-labelledby="hero-heading">
-  <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-    <div class="grid-backdrop absolute inset-0"></div>
-    <div class="absolute top-[-280px] left-1/2 h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_120_76/0.20),transparent)]"></div>
-    {guides.map((left, i) => (
-      <div class="absolute top-0 bottom-0 hidden w-px overflow-hidden bg-gradient-to-b from-line/0 via-line/60 to-line/0 lg:block" style={`left:${left}%`}>
-        <span class="guide-light absolute top-0 left-0 block h-40 w-px bg-gradient-to-b from-transparent via-patch to-transparent opacity-0" style={`--d:${1.2 + i * 1.7}s`}></span>
+<section class="demo wrap" id="session" aria-labelledby="hero-heading">
+  <div class="problem">
+    <h1 id="hero-heading"><b>25 chairs.</b><br /><span>5 missing.</span></h1>
+    <p>Practise fixing bugs with your AI. You plan the fix. Your agent writes the code. Patchground’s local CLI runs tests hidden from the agent’s workspace.</p>
+  </div>
+  <figure>
+    <figcaption><a href={`${REPO}/blob/main/examples/pagination-last-page/TICKET.md`}>Search: “chair” <span class="sr-only">— read the ticket on GitHub</span><Arrow out /></a><span>10 per page</span></figcaption>
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <g id="chair" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M9 29 6 53m23-23 4 22M16 28l-1 16m24-20 3 19" stroke-width="3" fill="none" />
+          <path d="M10 24 7 6Q7 3 11 3L34 1Q38 1 38 5L39 19Q39 21 36 21L13 24ZM9 29l13-5 17-2 2 3-11 7-20 1Z" />
+        </g>
+      </defs>
+    </svg>
+    {[10,10,5].map((count,i) => (
+      <div class="results" aria-hidden="true">
+        <span>{i+1}</span>
+        {Array.from({length:count}, () => <svg viewBox="0 0 48 56" aria-hidden="true"><use href="#chair" /></svg>)}
       </div>
     ))}
-  </div>
-
-  <div class="mx-auto grid w-[min(1200px,calc(100%-40px))] items-center gap-14 pt-16 pb-20 lg:grid-cols-[1fr_1fr] lg:pt-24">
-    <div class="hero-copy">
-      <p class="eyebrow hero-rise" style={t(0)}><span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-patch opacity-60 motion-safe:animate-ping-3"></span><span class="relative inline-flex size-2 rounded-full bg-patch"></span></span>Open-source engineering practice</p>
-      <h1 id="hero-heading" class="hero-rise mt-7 text-[clamp(42px,5.4vw,72px)] leading-[1] font-semibold tracking-[-0.05em]" style={t(0.08)}>
-        Real code.<br>Real problems.<br><span class="bg-gradient-to-r from-[#ffb49b] via-patch to-[#ff5a2a] bg-clip-text text-transparent">Practice beyond<br>the puzzle.</span>
-      </h1>
-      <p class="hero-description hero-rise mt-7 max-w-[560px] text-[17px] leading-relaxed text-muted" style={t(0.16)}>
-        Interviews and real jobs are not about inverting binary trees. They are about stepping into code you did not write, understanding what is broken and fixing it so it stays fixed. Patchground gives you a real repository, a real ticket, your own editor and AI, and checks that run in Docker.
-      </p>
-      <div class="hero-actions hero-rise mt-9 flex flex-wrap items-center gap-3" style={t(0.24)}>
-        <a class="btn-primary beam rounded-lg" href="#install">Get Patchground <span aria-hidden="true">↓</span></a>
-        <a class="btn-ghost" href="#challenges">Browse challenges <span aria-hidden="true">→</span></a>
+    <p id="symptom">Page 3 is missing. Shoppers can only reach 20 chairs.</p>
+  </figure>
+  <figure id="lamps" hidden>
+    <figcaption>Visible test: “lamp” <span>10 per page</span></figcaption>
+    <svg width="0" height="0" aria-hidden="true"><path id="lamp" d="M12 5h24l7 24H5zm10 27h4v14h9v4H13v-4h9z" /></svg>
+    {Array.from({ length: 4 }, (_, i) => (
+      <div class="results" aria-hidden="true">
+        <span>{i + 1}</span>
+        {Array.from({ length: 10 }, () => <svg viewBox="0 0 48 56" aria-hidden="true"><use href="#lamp" /></svg>)}
       </div>
-      <ul class="hero-facts hero-rise mt-9 flex flex-wrap gap-2" aria-label="Key facts" style={t(0.32)}>
-        {["Local-first, no account", "Bring your own editor and AI", "Verified by tests, not scored", "Apache-2.0"].map((fact) => (
-          <li class="flex items-center gap-1.5 rounded-full border border-line bg-panel/60 px-3 py-1 text-xs text-muted"><span class="text-patch" aria-hidden="true">✓</span>{fact}</li>
-        ))}
-      </ul>
-    </div>
-
-    <div class="hero-scene hero-rise relative min-w-0 lg:pl-6" style={t(0.2)}>
-      <div class="editor-demo surface absolute -top-10 -left-4 hidden w-[78%] -rotate-[1.5deg] opacity-80 sm:block" aria-hidden="true">
-        <div class="window-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>src/payments/charge.py</span><span class="window-tag">your editor</span></div>
-        <ol class="diff-lines overflow-hidden py-3 font-mono whitespace-pre text-xs leading-6 text-muted">
-          <li class="flex gap-4 px-4"><span class="w-6 text-right text-subtle/70">41</span>def charge(order, provider):</li>
-          <li class="flex gap-4 px-4"><span class="w-6 text-right text-subtle/70">42</span>    attempt = provider.new_attempt()</li>
-          <li class="flex gap-4 bg-fail/10 px-4 text-fail"><span class="w-6 text-right opacity-60">43</span>-   key = attempt.id</li>
-          <li class="flex gap-4 bg-pass/10 px-4 text-pass"><span class="w-6 text-right opacity-60">43</span>+   key = order.payment_id</li>
-          <li class="flex gap-4 px-4"><span class="w-6 text-right text-subtle/70">44</span>    return provider.charge(key, …)</li>
-        </ol>
+    ))}
+    <p id="empty">Page 5 is empty</p>
+  </figure>
+  <div class="lesson">
+    <form hidden>
+      <fieldset>
+        <legend>What should your AI change?</legend>
+        <label><input type="radio" name="plan" value="extra" checked /> Always add one more page.</label>
+        <label><input type="radio" name="plan" value="partial" /> Round up only for a partial page.</label>
+      </fieldset>
+      <div role="status" aria-atomic="true">
+        <div id="patch" hidden>
+          <h2>Your AI changed the page count</h2>
+          <code aria-hidden="true">− count // 10</code>
+          <code id="change" aria-hidden="true"></code>
+          <p id="change-text" class="sr-only"></p>
+          <p>All 25 chairs show up. What if the last page is full?</p>
+        </div>
+        <div id="verdict" hidden>
+          <h2 id="outcome"></h2>
+          <p>All 25 chairs are back.</p>
+          <p id="edge"></p>
+        </div>
       </div>
-
-      <div class="terminal-demo surface relative mt-0 sm:mt-40 sm:ml-[16%]" aria-label="Illustration of one Patchground practice session">
-        <div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>one practice session</span><span class="window-tag">illustration</span></div>
-        <ol class="terminal-lines grid gap-1 p-5 font-mono text-xs leading-relaxed text-muted">
-          <li class="cmd text-fg" style={t(0.5)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd start duplicate-charges-on-retry</li>
-          <li class="out pl-4" style={t(1.1)}>workspace ready · ticket: <span class="text-fg">Duplicate charges after a payment retry</span> · 45 min</li>
-          <li class="cmd mt-2 text-fg" style={t(1.8)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd check</li>
-          <li class="out pl-4" style={t(2.3)}><span class="text-fail">✗</span> 12 passed, <span class="text-fail">2 failed</span> — hidden checks still red</li>
-          <li class="cmd mt-2 text-fg" style={t(3.1)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd check</li>
-          <li class="out pl-4" style={t(3.6)}><span class="text-pass">✓</span> 14 passed, 0 failed</li>
-          <li class="cmd mt-2 text-fg" style={t(4.3)}><span class="prompt mr-2 text-patch" aria-hidden="true">$</span>pgnd submit</li>
-          <li class="report mt-2 rounded-xl border border-patch/30 bg-patch/[0.04] p-4" style={t(5)}>
-            <span class="report-title text-2xs tracking-[0.18em] text-patch-soft uppercase">Verified outcomes</span>
-            <dl class="mt-3 grid gap-2">
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>Checks</dt><dd class="text-pass">14 / 14</dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>Regression test</dt><dd class="text-fg">fails before · passes after</dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>Diff scope</dt><dd class="text-fg">inside <span class="text-patch-soft">src/payments/</span></dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-2"><dt>Time</dt><dd class="text-fg">38 of 45 min</dd></div>
-            </dl>
-            <span class="report-foot mt-3 block text-subtle">No overall score. Facts your tests can back.</span>
-          </li>
-        </ol>
-      </div>
-
-      <div class="scene-chip absolute top-14 -right-2 hidden items-center gap-2 rounded-full border border-line-strong bg-panel/90 px-3 py-1.5 font-mono text-2xs text-muted shadow-xl backdrop-blur sm:flex" aria-hidden="true"><span class="size-1.5 rounded-full bg-pass"></span>checks run in Docker</div>
-      <div class="scene-chip absolute -bottom-4 left-0 hidden items-center gap-2 rounded-full border border-line-strong bg-panel/90 px-3 py-1.5 font-mono text-2xs text-muted shadow-xl backdrop-blur sm:flex" aria-hidden="true"><span class="size-1.5 rounded-full bg-patch"></span>your Git state untouched</div>
-    </div>
+      <button type="submit"><span>Send plan to AI</span><Arrow /></button>
+      <small>Simulation of a real bug · No live AI or Docker</small>
+    </form>
+    <noscript>Count the partial page: round up, so 25 chairs make 3 pages. “Always add one more page” also brings the chairs back, but the visible lamp test catches it: 40 lamps fill exactly 4 pages, and that plan adds an empty fifth.</noscript>
   </div>
 </section>
+<style>
+  .demo { display:grid; grid-template-areas:'problem board' 'lesson board'; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); gap: 2.5rem 7%; padding-block: clamp(3rem,7vh,6rem) 5rem; }
+  .problem { grid-area:problem; }
+  h1 { font-size:clamp(3.75rem,7.1vw,6rem); font-weight:800; letter-spacing:-.025em; line-height:.94; }
+  h1 b { font-weight:inherit; }
+  h1 span, figcaption a:hover { color:var(--color-patch); }
+  p { color:var(--color-muted); line-height:1.45; }
+  .problem p { font-size:clamp(1.125rem,1.5vw,1.32rem); margin-top:1.5rem; max-width:39ch; }
+  figure { grid-area:board; align-self:center; }
+  figcaption, .results { display:flex; align-items:center; border-bottom:1px solid var(--color-line-strong); }
+  figcaption { justify-content:space-between; padding-bottom:1rem; font-weight:650; font-size:1.25rem; }
+  figcaption span, .results span { font: .9rem var(--font-mono); color:var(--color-muted); }
+  .results { display:grid; grid-template-columns: 5% repeat(10,1fr); gap:1%; padding-block:5%; color:var(--color-patch); }
+  .results svg { width:100%; stroke:currentColor; fill:currentColor; }
+  figure:first-of-type .results:last-of-type svg { fill:none; stroke-dasharray:3 4; stroke-width:2; }
+  .chairs-restored figure:first-of-type .results:last-of-type svg { fill:currentColor; stroke-dasharray:none; animation: restore .36s ease-out both; }
+  @keyframes restore { from { transform:translateY(-12%); opacity:.5; } }
+  figure p { margin-top:1rem; }
+  #lamps .results { color:var(--color-fg); padding-block:3%; }
+  #empty { color:var(--color-fail); font-family:var(--font-mono); border-bottom:1px dashed currentColor; padding-bottom:1rem; }
+  .lesson { grid-area:lesson; max-width:28rem; min-height:15rem; }
+  form { min-width:0; }
+  legend,h2 { font-size:1.3rem; font-weight:700; margin-bottom:.55rem; }
+  label { display:flex; align-items:center; gap:12px; cursor:pointer; padding-block:.7rem; font-size:1.08rem; color:var(--color-muted); }
+  label:hover, label:has(:checked) { color:var(--color-fg); }
+  input { width:1.18rem; height:1.18rem; flex:none; accent-color:var(--color-patch); }
+  button { display:flex; align-items:center; justify-content:space-between; width:100%; margin-top:1.1rem; background:var(--color-patch); color:var(--color-paper); font-weight:750; font-size:1.16rem; padding:.86rem 1.2rem; border-radius:6px; cursor:pointer; }
+  button:hover { box-shadow:inset 0 0 0 2px var(--color-patch-ink); text-decoration:underline; }
+  small { display:block; margin-top:.75rem; font-size:.9rem; color:var(--color-muted); }
+  code { display:block; font:1rem/1.6 var(--font-mono); color:var(--color-fail); }
+  #change, .passed #outcome { color:var(--color-pass); }
+  #patch p, #edge { margin-top:.6rem; }
+  #outcome { color:var(--color-fail); }
+  @media(max-width:56rem) {
+    .demo { grid-template-areas:'problem' 'board' 'lesson'; grid-template-columns:minmax(0,1fr); gap:1.6rem; padding-block:1.3rem 2.5rem; max-width:36rem; }
+    h1 { font-size:min(14vw,5rem); }
+    .problem p { font-size:1.06rem; margin-top:1rem; }
+    .lesson { max-width:none; }
+    figcaption { font-size:1rem; padding-bottom:.6rem; flex-wrap:wrap; }
+    figure p { margin-top:.65rem; font-size:.96rem; }
+    .results { padding-block:2.8%; }
+    legend,h2 { font-size:1.15rem; }
+    label { font-size:1rem; }
+    #lamps .results { padding-block:1%; }
+  }
+  @media(max-width:56rem) and (min-width:32rem), (max-width:56rem) and (max-height:820px) {
+    h1 { font-size:min(9vw,3.8rem); }
+    h1 br { display:none; }
+    h1 span { margin-left:.2em; }
+    .demo { gap:1rem; padding-top:.6rem; }
+    .results { padding-block:1.5%; }
+    .problem p { font-size:1rem; }
+  }
+</style>

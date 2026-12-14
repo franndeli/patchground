@@ -1,0 +1,19 @@
+---
+interface Props { kind: string; text?: string; mark?: string }
+const { kind, text = kind === "cut" ? "..." : "", mark } = Astro.props;
+
+let marked = false;
+const tokens = text.split(/(\s+)/).filter(Boolean).flatMap((token) => {
+  if (/^\s+$/.test(token)) return [{ space: token }];
+  if (mark && !marked && token.startsWith(mark)) {
+    marked = true;
+    return [{ hit: mark, rest: token.slice(mark.length) }];
+  }
+  return token.split(/(?<=\/|::)|(?=@)/).map((piece, i) => ({ piece, breakBefore: i > 0 }));
+});
+---
+<span class="term-line" data-kind={kind}>{tokens.map((t) => (
+  t.space ? t.space
+    : t.hit ? <span class="term-token"><mark>{t.hit}</mark>{t.rest}</span>
+    : <>{t.breakBefore && <wbr>}<span class="term-token">{t.piece}</span></>
+))}</span>

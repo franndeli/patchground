@@ -3,6 +3,7 @@
 import typer
 
 from patchground import __version__
+from patchground.cli.agent import diff, prompt
 from patchground.cli.authoring import new
 from patchground.cli.discovery import DiscoveryCommand, list_challenges, show
 from patchground.cli.doctor import doctor
@@ -52,6 +53,8 @@ app.command("hint", cls=SessionCommand)(hint)
 app.command("sessions", cls=SessionCommand)(sessions)
 app.command("history", cls=SessionCommand)(history)
 app.command("run", cls=RunCommand)(run)
+app.command("prompt", cls=SessionCommand)(prompt)
+app.command("diff", cls=SessionCommand)(diff)
 app.add_typer(packs_app, name="pack")
 
 

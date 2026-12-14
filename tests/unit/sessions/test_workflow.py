@@ -80,8 +80,8 @@ def test_rejected_before_build(authored, root, sandbox, invalid):
 
 
 def test_initialization_failure_rolls_back_readonly_original(authored, root, sandbox, monkeypatch):
-    def fail(_workspace, *, source):
-        assert source == authored
+    def fail(_workspace, *, source, force):
+        assert source == authored and force == ()
         raise SessionError("git unavailable")
 
     monkeypatch.setattr("patchground.sessions.git.initialize", fail)

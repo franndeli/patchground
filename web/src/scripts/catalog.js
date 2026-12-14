@@ -1,6 +1,6 @@
 "use strict";
 
-// Progressive enhancement only. Without JavaScript every challenge, pack, link and command is visible.
+// Progressive enhancement only. Without JavaScript every challenge, pack and link is visible.
 
 // --- Challenge filtering and search ----------------------------------------------------------
 
@@ -107,50 +107,4 @@ if (packGrid && packSort) {
   };
   packSort.closest("label").hidden = false;
   packSort.addEventListener("change", sort);
-}
-
-// --- Copy setup commands and agent prompt -----------------------------------------------------
-
-const copyTargets = [
-  {
-    button: "#copy-command", content: "#install-command", status: "#copy-status",
-    success: "Copied. Paste into your terminal when you’re ready.",
-    failure: "Couldn’t copy. Select the commands above and copy them manually.",
-  },
-  {
-    button: "#copy-agent-prompt", content: "#agent-prompt", status: "#agent-copy-status",
-    success: "Copied. Paste into your AI assistant when you’re ready.",
-    failure: "Couldn’t copy. Select the prompt above and copy it manually.",
-  },
-];
-
-for (const target of copyTargets) {
-  const button = document.querySelector(target.button);
-  const content = document.querySelector(target.content);
-  const status = document.querySelector(target.status);
-  if (!button || !content || !status || !navigator.clipboard?.writeText) continue;
-
-  button.hidden = false;
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    status.textContent = "";
-    try {
-      await navigator.clipboard.writeText(content.textContent.trim());
-      status.textContent = target.success;
-    } catch {
-      status.textContent = target.failure;
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-
-// --- Pointer spotlight on cards ---------------------------------------------------------------
-
-for (const card of document.querySelectorAll("[data-spotlight]")) {
-  card.addEventListener("pointermove", (event) => {
-    const box = card.getBoundingClientRect();
-    card.style.setProperty("--x", `${event.clientX - box.left}px`);
-    card.style.setProperty("--y", `${event.clientY - box.top}px`);
-  });
 }

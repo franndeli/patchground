@@ -21,6 +21,12 @@ from pydantic import AwareDatetime, Field, ValidationError
 from patchground import sandbox as engine
 from patchground.sandbox import SandboxError
 from patchground.sessions import store
+from patchground.sessions.agentmode import (
+    drop_private_plan,
+    materialize_hidden,
+    require_no_running_prompt,
+    scratch_base,
+)
 from patchground.sessions.files import copy_tree, open_directory, open_entry
 from patchground.sessions.models import CheckResult, Event, Model, SessionError, SessionRecord, now
 from patchground.sessions.workflow import Sandbox, _root, _sanitized
@@ -172,7 +178,7 @@ def _reconcile(meta: Path, receipt: Receipt) -> None:
 
 @contextmanager
 def prepare_submission(
-    session: Path | None = None, *, root: Path | None = None
+    session: Path | None = None, *, root: Path | None = None, sandbox: Sandbox = engine
 ) -> Iterator[SubmissionSnapshot]:
     requested_at = now()
     try:
@@ -197,16 +203,18 @@ def prepare_submission(
                 )
                 return
             with tempfile.TemporaryDirectory(
-                prefix="patchground-submit-", dir=Path(tempfile.gettempdir()).resolve(strict=True)
+                prefix="patchground-submit-", dir=scratch_base(path)
             ) as temporary:
                 captured = Path(temporary)
                 for name, source in (
                     ("original", meta / "original"),
                     ("final", path / "workspace"),
-                    ("hidden", meta / "hidden"),
                 ):
                     (captured / name).mkdir(mode=0o700)
                     copy_tree(source, captured / name)
+                require_no_running_prompt(events)
+                (captured / "hidden").mkdir(mode=0o700)
+                materialize_hidden(meta, record, captured / "hidden", sealer=sandbox)
                 yield SubmissionSnapshot(
                     path,
                     captured / "original",
@@ -285,6 +293,7 @@ def commit_submission(
             with open_directory(stage) as staged:
                 os.mkdir("final", mode=0o700, dir_fd=staged)
             copy_tree(snapshot.final, stage / "final")
+            drop_private_plan(snapshot.record, stage / "final")
             _write(
                 stage / "report.json",
                 json.dumps(report, ensure_ascii=False, allow_nan=False) + "\n",

@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from patchground.report.analysis import DiffEvidence, Fact, StructureEvidence
 from patchground.report.regression import RegressionEvidence
+from patchground.report.thinking import AgentEvidence
 from patchground.sandbox import RunOutcome
 from patchground.sessions import CheckResult
 from patchground.sessions.models import CheckTest
@@ -57,3 +58,4 @@ class VerifiedReport(Fact):
     diff: DiffEvidence
     test_structure: StructureEvidence
     effort: EffortEvidence
+    agent: AgentEvidence | None = None

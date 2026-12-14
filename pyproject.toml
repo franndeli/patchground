@@ -93,7 +93,7 @@ warn_unused_ignores = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["patchground.spec.*", "patchground.verify.*", "patchground.sandbox.*", "patchground.sessions.*", "patchground.authoring.*", "patchground.report.*"]
+module = ["patchground.spec.*", "patchground.verify.*", "patchground.sandbox.*", "patchground.sessions.*", "patchground.authoring.*", "patchground.report.*", "patchground.agent.*"]
 strict = true
 
 [tool.pytest.ini_options]

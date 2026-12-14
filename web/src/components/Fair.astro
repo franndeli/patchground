@@ -1,0 +1,20 @@
+---
+import Arrow from "./Arrow.astro";
+import { RESEARCH } from "../lib/site.mjs";
+---
+<section class="fair" aria-label="Verification limits">
+  <dl class="rows mt-8 sm:mt-10">
+    <div class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:py-7">
+      <dt class="text-xl font-bold tracking-tight">The tests are sealed.</dt>
+      <dd class="max-w-[52ch] text-[17px] leading-relaxed text-muted">Hidden tests live in a container image, outside the folder your agent works in. A canary sits where they used to be, and the report flags signs that your agent went looking.</dd>
+    </div>
+    <div class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:py-7">
+      <dt class="text-xl font-bold tracking-tight">No LLM grades you.</dt>
+      <dd class="max-w-[52ch] text-[17px] leading-relaxed text-muted">Tests decide what is correct. A fixed rubric compares your plan with the real diff, so the same session always gives the same report. <a class="link whitespace-nowrap text-fg" href={RESEARCH}>The research behind it <Arrow out /></a></dd>
+    </div>
+    <div class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:py-7">
+      <dt class="text-xl font-bold tracking-tight">It is practice, not an exam.</dt>
+      <dd class="max-w-[52ch] text-[17px] leading-relaxed text-muted">Nothing is proctored and the catalog is public, so a determined agent can find the tests. The report is evidence for you, in three parts that are never added up into a score.</dd>
+    </div>
+  </dl>
+</section>

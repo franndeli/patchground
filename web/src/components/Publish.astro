@@ -1,0 +1,37 @@
+---
+import Arrow from "./Arrow.astro";
+import { REPO } from "../lib/catalog.mjs";
+
+const packYaml = `spec_version: "0.1"
+name: my-pack  # lowercase, hyphens; first publisher keeps the name
+version: 0.1.0
+description: Bugs from a payments team
+challenges: [my-bug]`;
+---
+<section class="publish-section wrap pt-20 sm:pt-24" id="publish" aria-labelledby="publish-heading">
+  <h2 id="publish-heading" class="section-title max-w-[22ch]">Know a bug worth learning from? Publish it. No pull request.</h2>
+  <p class="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-muted">Your challenges live in your own repository. Patchground discovers it, re-runs its validator on every challenge, and lists what passes. Nothing that fails is listed.</p>
+
+  <ol class="publish-steps rows mt-8">
+    <li class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <h3 class="text-lg font-bold tracking-tight">1. Author and validate locally</h3>
+      <p class="max-w-[56ch] text-[15px] leading-relaxed text-muted"><code class="code-chip">pgnd new my-bug</code> scaffolds a runnable challenge; <code class="code-chip">pgnd validate my-bug</code> proves the broken state fails, the reference passes, and the result is stable. Fix every step until it reads <em>valid</em>.</p>
+    </li>
+    <li class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <h3 class="text-lg font-bold tracking-tight">2. Make it a pack</h3>
+      <div class="min-w-0 max-w-[56ch]">
+        <p class="text-[15px] leading-relaxed text-muted">Put each challenge folder at the root of a public repository next to a <code class="code-chip">pack.yaml</code> that names it. Declare a <code class="code-chip">content_license</code> and <code class="code-chip">provenance</code> in every <code class="code-chip">challenge.yaml</code>; keep <code class="code-chip">services: []</code>.</p>
+        <pre class="term mt-4 overflow-x-auto rounded-xl p-4 text-xs text-term-fg"><code>{packYaml}</code></pre>
+      </div>
+    </li>
+    <li class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <h3 class="text-lg font-bold tracking-tight">3. Tag the repository</h3>
+      <p class="max-w-[56ch] text-[15px] leading-relaxed text-muted">Add the GitHub topic <code class="code-chip">patchground-pack</code> to the repository. On other hosts, add your <code class="code-chip">https://</code> clone URL to <a class="link" href={`${REPO}/blob/main/registry/sources.yaml`}>registry/sources.yaml</a>. That is the whole submission.</p>
+    </li>
+    <li class="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <h3 class="text-lg font-bold tracking-tight">4. Appear</h3>
+      <p class="max-w-[56ch] text-[15px] leading-relaxed text-muted">Every few hours the registry clones tagged repositories, runs the policy checks and <code class="code-chip">pgnd validate</code> on each challenge in Patchground's CI, and publishes the result. Passing packs show up in the catalog with a <strong class="font-medium text-fg">verified</strong> badge; anything else is explained on the <a class="link" href="./status.html">status page</a> with the failing step.</p>
+    </li>
+  </ol>
+  <p class="publish-note mt-6 max-w-[56ch] text-sm leading-relaxed text-subtle">Planned: <code class="code-chip">pgnd pack publish</code> to validate and tag in one command, and <code class="code-chip">pgnd pack add &lt;name&gt;</code> to install by name from this index. Until then the steps above are the whole process. The registry never lists hidden checks, hints or reference solutions; only the public metadata you see in the catalog. <a class="link" href={`${REPO}/blob/main/docs/authoring.md`}>Authoring guide <Arrow out /></a></p>
+</section>

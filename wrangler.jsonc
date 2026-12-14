@@ -4,6 +4,7 @@
 // No Worker script: Cloudflare serves the files directly. See docs/publishing.md.
 {
   "name": "patchground",
+  "previews": {},
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./web/dist"

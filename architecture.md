@@ -9,8 +9,10 @@ parent: patchground-goal
 # Architecture
 
 Patchground is a single Python package (`src/patchground/`) exposed as one CLI. Docker does the
-isolation and git does the history. The shipped package has no AI coaching or generation modules;
-the optional guide skill runs in the user's own assistant, outside the CLI.
+isolation and git does the history. The shipped package has no AI coaching or generation modules
+and makes no model calls. In agent sessions the `agent` module launches the user's own agent CLI as a
+host subprocess, at the user's request, in the workspace; the optional guide skill also runs in the
+user's own assistant, outside the CLI.
 The user only ever touches the workspace; everything else runs with no network (after the image
 build) and no API key.
 
@@ -18,7 +20,9 @@ build) and no API key.
 
 ```mermaid
 flowchart TD
-  cli --> authoring & packs & sessions & verify & report & sandbox
+  cli --> authoring & packs & sessions & verify & report & sandbox & agent
+  agent --> sessions
+  report --> agent
   authoring --> spec & runner_assets
   verify --> runner_assets
   automation --> packs & verify & spec & safeio
@@ -43,7 +47,8 @@ flowchart TD
 | `sessions` | Session lifecycle, workspace repo, event log, check orchestration. | `patchground-sessions` |
 | `sandbox` | Every interaction with the container engine. | `patchground-sandbox` |
 | `verify` | The verification contract run against a challenge folder. | `patchground-verify` |
-| `report` | Immutable verified outcomes from captured files, events and container probes. | `patchground-report` |
+| `report` | Immutable verified outcomes from captured files, events and container probes; for agent sessions also the deterministic thinking rubric, process signals and integrity evidence. | `patchground-report` |
+| `agent` | Agent sessions: known agent CLIs (argv, instruction file, output parsing), headless prompt runs in the workspace, integrity scans of prompts, transcripts and files. No model calls of its own. | `patchground-agent` |
 | `registry/` | Public index of community packs: scheduled discovery by GitHub topic, re-validation in CI, `index.json`/`status.json`. A script beside the package, not inside it. | `patchground-registry` |
 | `ai` | Optional AI coaching. Deferred from launch after a bounded local evaluation (`docs/evaluations/ai-debrief-smoke.md`); not in the package. | — |
 | `generate` | Challenge generation experiment. Deferred from launch; not implemented. | — |
@@ -53,7 +58,8 @@ core imports `ai` or `generate`; only `sandbox` imports the Docker SDK; only `se
 workspaces (others read git data through `sessions`), `packs` runs isolated Git retrieval and raw
 object inspection without loading source configuration, and `verify` runs only `git apply` on a
 throwaway copy of a challenge's `workspace/` (never a repo the user owns, never with repository config a challenge could supply). `report` uses
-`verify` only for shared pure pytest/TypeScript recognition and static-analysis primitives; submission execution
+`verify` only for shared pure pytest/TypeScript recognition and static-analysis primitives, and
+`agent` only for its pure integrity scan; submission execution
 still goes through `sandbox`, and sessions never imports report. `cli` reaches `sandbox` only for `doctor`'s engine probe.
 
 ## Cross-cutting decisions
@@ -75,6 +81,17 @@ still goes through `sandbox`, and sessions never imports report. `cli` reaches `
   requires an accepted design and must preserve core independence and the security contract's
   consent requirements. The repository guide skill uses the user's external assistant and its
   permissions; it does not make model calls through Patchground.
+- **The agent is the user's tool, not a challenge command.** `pgnd prompt` runs the user's agent CLI
+  on the host with their environment and login, like typing it in their terminal; Patchground never
+  forwards its own secrets and never runs challenge commands on the host. What the agent then runs
+  is the agent's and the user's business, exactly as in an editor.
+- **Sealed hidden checks.** In agent sessions `sessions` hands hidden checks to `sandbox`, which
+  stores them in a session-tagged container image; the session folder keeps only a canary notice.
+  Check and submit extract them into a private temporary folder for the run. Removing that image
+  is an environment error, like removing the frozen challenge image.
+- **Evaluation is deterministic.** The thinking rubric compares the plan and prompt hashes with the
+  final diff and hidden-check fingerprints; no model, the user's or ours, scores the user. Why:
+  `docs/research/ai-native-evaluation.md`.
 - **Git through a thin subprocess wrapper,** not a library: git is already required and the CLI's
   behavior is easier to predict.
 - **The user's git state is sacred.** Patchground never changes the workspace's HEAD, branches, index
@@ -92,7 +109,7 @@ still goes through `sandbox`, and sessions never imports report. `cli` reaches `
 └── packs/<pack>@<sha>/    # installed packs, read-only
 ~/patchground/sessions/<date>-<challenge>/
 ├── workspace/            # the user's git repo
-└── .session/             # session.json, events.jsonl, original/, submission/
+└── .session/             # session.json, events.jsonl, original/, submission/, thinking/ (opt-in)
 ```
 
 Sessions live under `~/patchground/sessions/` unless `PATCHGROUND_SESSIONS_DIR` names another
@@ -133,7 +150,7 @@ separate-repository plan.
 
 Unit tests per module; tests that need a container engine are marked `@pytest.mark.docker`, and CI
 sets `PATCHGROUND_REQUIRE_DOCKER=1` so they fail rather than skip without an engine. ruff for lint,
-mypy strict on `spec`, `verify`, `report`, `sessions`, `authoring` and `sandbox` (the safety boundary). The challenges in
+mypy strict on `spec`, `verify`, `report`, `sessions`, `authoring`, `agent` and `sandbox` (the safety boundary). The challenges in
 `examples/` must pass `pgnd validate` in CI; their `verification.json` is gitignored, because a
 locally built image id means nothing on another machine and CI re-validating every push is the
 proof. Broken challenges, one per failing step, live in `tests/fixtures/`.

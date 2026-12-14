@@ -16,10 +16,9 @@ export const REPO = "https://github.com/franndeli/patchground";
 export const PUBLIC_FIELDS = ["id", "title", "summary", "type", "languages", "tags", "difficulty", "timebox_minutes", "provenance"];
 export const LEVELS = ["beginner", "intermediate", "advanced"];
 
-const LANG_TAGS = { python: "Py", typescript: "TS", javascript: "JS", go: "Go", rust: "Rs", java: "Jv" };
 const unquote = (s) => (/^(["']).*\1$/.test(s) ? s.slice(1, -1) : s);
-export const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-export const pad = (n) => String(n).padStart(2, "0");
+const NAMES = { typescript: "TypeScript", javascript: "JavaScript" };
+export const title = (s) => NAMES[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
 export const day = (iso) => (typeof iso === "string" ? iso.slice(0, 10) : "");
 export const httpsUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>`\\]+$/.test(u) ? u : null);
 const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
@@ -99,7 +98,7 @@ export async function loadStatus(root = dataRoot()) {
   return { seen, generated };
 }
 
-/** Everything the catalog, packs and stats sections render, derived once from the catalog. */
+/** Everything the catalog and packs sections render, derived once from the catalog. */
 export function catalogView({ packs, challenges }) {
   const byName = Object.fromEntries(packs.map((p) => [p.name, p]));
   const types = [...new Set(challenges.map((e) => e.type))];
@@ -110,7 +109,6 @@ export function catalogView({ packs, challenges }) {
   // Facets stay bounded as the catalog grows; a facet with one value adds no button. Tags are
   // searched by the text box rather than rendered as filters.
   const facets = [...difficulties, ...(types.length > 1 ? types : []), ...(languages.length > 1 ? languages : []), ...(communityPacks.length ? ["community"] : [])];
-  const minutes = challenges.reduce((sum, e) => sum + e.timebox_minutes, 0);
 
   return {
     summary: `${plural(challenges.length, "challenge")} in ${plural(packs.length, "pack")} · ${languages.map(title).join(", ")} · ${types.map(title).join(", ")}`,
@@ -123,20 +121,11 @@ export function catalogView({ packs, challenges }) {
       packInfo: byName[e.pack],
       facets: facetsOf(e).join(" "),
       search: [e.title, e.summary, e.tags.join(" "), e.pack].join(" ").toLowerCase(),
-      langTag: e.languages.map((l) => LANG_TAGS[l] || l.slice(0, 2).toUpperCase()).join("/"),
-      level: LEVELS.indexOf(e.difficulty),
-      topic: `${e.languages.map(title).join(" / ")} / ${title(e.type)} · ${e.tags.join(", ")}`,
+      kind: `${e.languages.map(title).join(" / ")} · ${title(e.type)}`,
     })),
     packs: packs.map((p) => ({ ...p, types: [...new Set(p.challenges.map((c) => c.type))].map(title).join(", "), countLabel: plural(p.challenges.length, "challenge") })),
     packSummary: `${plural(packs.length, "pack")} · ${communityPacks.length} community`,
     hasCommunity: communityPacks.length > 0,
-    stats: [
-      { value: String(challenges.length), label: "curated challenges, validated in Docker" },
-      { value: String(languages.length), label: languages.map(title).join(" and ") },
-      { value: String(types.length), label: `kinds of work: ${types.join(", ")}` },
-      { value: `${Math.round(minutes / 6) / 10}h`, label: "of timeboxed practice" },
-      { value: "0", label: "accounts, API keys or scores" },
-    ],
   };
 }
 

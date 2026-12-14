@@ -1,0 +1,23 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PageIntro from "../components/PageIntro.astro";
+import Catalog from "../components/Catalog.astro";
+import Publish from "../components/Publish.astro";
+import { catalogView, loadCatalog } from "../lib/catalog.mjs";
+
+const view = catalogView(await loadCatalog());
+---
+<Layout
+  title="Challenges — Patchground"
+  description="The Patchground challenge catalog: real repositories with a ticket, visible tests and hidden checks, validated in Docker before they are listed."
+  current="challenges"
+>
+  <PageIntro>
+    <Fragment slot="title">Small collection. Real work.</Fragment>
+    Each challenge is a complete repository with a ticket, visible tests you can extend, hidden checks and a reference fix, validated in Docker before it is listed.
+  </PageIntro>
+  <Catalog view={view} />
+  <Publish />
+</Layout>
+
+<script src="../scripts/catalog.js"></script>
